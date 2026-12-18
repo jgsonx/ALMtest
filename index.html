@@ -1,0 +1,856 @@
+```html
+<!DOCTYPE html>
+<html lang="sv" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glosförhör: ALM, IRRBB, CSRBB, EBA & Bankrisk</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            300: '#9fb3c8',
+                            400: '#829ab1',
+                            500: '#627d98',
+                            600: '#486581',
+                            700: '#334e68',
+                            800: '#243b53',
+                            900: '#102a43',
+                            950: '#0a1c2e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #9fb3c8;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334e68;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white/90 dark:bg-navy-900/90 backdrop-blur border-b border-slate-200 dark:border-navy-800 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showView('home')">
+                <div class="w-9 h-9 rounded-xl bg-navy-900 dark:bg-sky-600 text-white flex items-center justify-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-navy-900 dark:text-white leading-tight">BankRisk Glosförhör</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">ALM • IRRBB • CSRBB • EBA • 100 termer</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="showView('home')" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors">
+                    Meny
+                </button>
+                <button onclick="showView('cheatsheet')" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg hover:bg-slate-100 dark:hover:bg-navy-800 transition-colors">
+                    Fusklapp
+                </button>
+                <button id="themeToggle" onclick="toggleTheme()" aria-label="Växla tema" class="p-2 rounded-lg bg-slate-100 dark:bg-navy-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-navy-700 transition-colors">
+                    <!-- Sun / Moon icons swapped via JS -->
+                    <svg id="iconSun" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <svg id="iconMoon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- Notification Banner (Replaces alert) -->
+        <div id="toast" class="hidden fixed bottom-6 right-6 z-50 bg-navy-900 dark:bg-sky-600 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in flex items-center gap-2">
+            <span id="toastMessage"></span>
+        </div>
+
+        <!-- ================= VIEW 1: HOME / MENU ================= -->
+        <section id="view-home" class="fade-in space-y-8">
+            <div class="text-center max-w-2xl mx-auto space-y-3">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-navy-100 text-navy-800 dark:bg-navy-800 dark:text-sky-300">
+                    100 centrala bankrisktermer
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-navy-900 dark:text-white">
+                    Bemästra ALM, IRRBB, CSRBB & EBA
+                </h2>
+                <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
+                    Välj en kategori nedan och starta ett förhör. Missade termer sparas automatiskt i din webbläsare så att du enkelt kan repetera dem senare.
+                </p>
+            </div>
+
+            <!-- Category Selection -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Välj kategori</h3>
+                    <span id="selectedCountBadge" class="text-xs font-medium text-navy-700 dark:text-sky-300">100 termer valda</span>
+                </div>
+                <div id="categoryChips" class="flex flex-wrap gap-2">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Mode Selection Cards -->
+            <div class="space-y-4">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">2. Välj spelläge</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Mode 1: Multiple Choice -->
+                    <button onclick="startQuiz('mc')" class="text-left group bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 hover:border-navy-500 dark:hover:border-sky-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between w-full">
+                            <div class="w-11 h-11 rounded-xl bg-navy-50 dark:bg-navy-800 text-navy-700 dark:text-sky-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">Snabbast</span>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-navy-900 dark:text-white group-hover:text-navy-700 dark:group-hover:text-sky-300">Flervalsfrågor</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Läs definitionen och välj rätt förkortning bland fyra alternativ.</p>
+                        </div>
+                    </button>
+
+                    <!-- Mode 2: Typing -->
+                    <button onclick="startQuiz('typing')" class="text-left group bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 hover:border-navy-500 dark:hover:border-sky-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between w-full">
+                            <div class="w-11 h-11 rounded-xl bg-navy-50 dark:bg-navy-800 text-navy-700 dark:text-sky-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">Utmanande</span>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-navy-900 dark:text-white group-hover:text-navy-700 dark:group-hover:text-sky-300">Skrivsvar</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Läs definitionen och skriv in rätt förkortning eller fullständigt namn.</p>
+                        </div>
+                    </button>
+
+                    <!-- Mode 3: Missed Terms -->
+                    <button onclick="startMissedQuiz()" class="text-left group bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 hover:border-rose-500 dark:hover:border-rose-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between w-full">
+                            <div class="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                            </div>
+                            <span id="missedBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">0 st i kö</span>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-navy-900 dark:text-white group-hover:text-rose-600 dark:group-hover:text-rose-400">Träna på missade termer</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Repetera termerna du svarade fel på (sparas i webbläsaren).</p>
+                        </div>
+                    </button>
+
+                    <!-- Mode 4: Cheat Sheet -->
+                    <button onclick="showView('cheatsheet')" class="text-left group bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 hover:border-navy-500 dark:hover:border-sky-500 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between w-full">
+                            <div class="w-11 h-11 rounded-xl bg-navy-50 dark:bg-navy-800 text-navy-700 dark:text-sky-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </div>
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-navy-800 dark:text-slate-300">Sökbar</span>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold text-navy-900 dark:text-white group-hover:text-navy-700 dark:group-hover:text-sky-300">Fusklapp / Ordlista</h4>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Bläddra, sök och filtrera bland alla 100 termer och definitioner.</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 2: ACTIVE QUIZ ================= -->
+        <section id="view-quiz" class="hidden fade-in max-w-2xl mx-auto space-y-6">
+            <!-- Top Quiz Header -->
+            <div class="flex items-center justify-between gap-4">
+                <button onclick="showView('home')" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-navy-900 dark:hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Avbryt runda
+                </button>
+                <div class="flex items-center gap-3 text-sm font-medium">
+                    <span class="text-emerald-600 dark:text-emerald-400">Rätt: <strong id="quizScore">0</strong></span>
+                    <span class="text-slate-300 dark:text-navy-700">|</span>
+                    <span class="text-slate-600 dark:text-slate-300"><span id="quizCurrent">1</span> / <span id="quizTotal">10</span></span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-2.5 bg-slate-200 dark:bg-navy-800 rounded-full overflow-hidden">
+                <div id="quizProgressBar" class="h-full bg-navy-800 dark:bg-sky-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="questionCategory" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-navy-100 text-navy-800 dark:bg-navy-800 dark:text-sky-300">
+                        Kategori
+                    </span>
+                    <span id="questionModeLabel" class="text-xs font-medium text-slate-400">Flerval</span>
+                </div>
+
+                <p id="questionDefinition" class="text-lg sm:text-xl font-medium text-slate-900 dark:text-white leading-relaxed">
+                    Definition laddas...
+                </p>
+
+                <!-- Multiple Choice Container -->
+                <div id="mcContainer" class="grid grid-cols-1 gap-3 pt-2">
+                    <!-- Buttons injected by JS -->
+                </div>
+
+                <!-- Typing Container -->
+                <form id="typingContainer" onsubmit="submitTypingAnswer(event)" class="hidden space-y-3 pt-2">
+                    <input id="typingInput" type="text" autocomplete="off" placeholder="Skriv förkortning eller namn..."
+                        class="w-full px-4 py-3.5 rounded-xl border border-slate-300 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-sky-500 transition-all text-base">
+                    <button type="submit" id="typingSubmitBtn" class="w-full py-3.5 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white font-semibold transition-colors">
+                        Svara
+                    </button>
+                </form>
+
+                <!-- Feedback Box -->
+                <div id="feedbackBox" class="hidden rounded-xl p-4 sm:p-5 space-y-2 border transition-all">
+                    <div class="flex items-center gap-2 font-bold text-base" id="feedbackTitle"></div>
+                    <p id="feedbackDetail" class="text-sm leading-relaxed"></p>
+                    <button id="nextBtn" onclick="nextQuestion()" class="mt-3 w-full py-3 rounded-xl font-semibold text-sm transition-colors shadow-sm">
+                        Nästa fråga →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 3: SUMMARY ================= -->
+        <section id="view-summary" class="hidden fade-in max-w-lg mx-auto">
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 rounded-2xl p-8 shadow-sm text-center space-y-6">
+                <div class="w-16 h-16 mx-auto rounded-full bg-navy-100 dark:bg-navy-800 text-navy-800 dark:text-sky-400 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div class="space-y-1">
+                    <h2 class="text-2xl font-bold text-navy-900 dark:text-white">Runda avslutad!</h2>
+                    <p id="summarySubtitle" class="text-sm text-slate-500 dark:text-slate-400">Bra jobbat!</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 py-2">
+                    <div class="bg-slate-50 dark:bg-navy-950 rounded-xl p-4 border border-slate-200 dark:border-navy-800">
+                        <div id="summaryScore" class="text-3xl font-bold text-navy-900 dark:text-white">0 / 0</div>
+                        <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Antal rätt</div>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-navy-950 rounded-xl p-4 border border-slate-200 dark:border-navy-800">
+                        <div id="summaryPercent" class="text-3xl font-bold text-emerald-600 dark:text-emerald-400">0%</div>
+                        <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Träffsäkerhet</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3 pt-2">
+                    <button id="summaryRetryMissedBtn" onclick="startMissedQuiz()" class="hidden w-full py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold transition-colors">
+                        Träna på missade termer
+                    </button>
+                    <button onclick="showView('home')" class="w-full py-3.5 rounded-xl bg-navy-900 hover:bg-navy-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white font-semibold transition-colors">
+                        Tillbaka till menyn
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= VIEW 4: CHEAT SHEET ================= -->
+        <section id="view-cheatsheet" class="hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-navy-900 dark:text-white">Fusklapp / Ordlista</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Sök och filtrera bland alla 100 termer inom bankrisk.</p>
+                </div>
+                <button onclick="clearMissedTerms()" class="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline self-start sm:self-auto">
+                    Rensa sparade missade termer
+                </button>
+            </div>
+
+            <!-- Search & Filter Bar -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input id="searchInput" type="text" oninput="renderCheatSheet()" placeholder="Sök förkortning, namn eller förklaring..."
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-sky-500">
+                </div>
+                <select id="cheatCategoryFilter" onchange="renderCheatSheet()"
+                    class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 dark:focus:ring-sky-500">
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400 px-1">
+                Visar <span id="cheatCount">100</span> av 100 termer
+            </div>
+
+            <!-- Table / Cards -->
+            <div id="cheatSheetList" class="grid grid-cols-1 gap-3">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-navy-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+        Glosförhör för ALM, IRRBB, CSRBB, EBA & Bankrisk • 100 termer sparade lokalt
+    </footer>
+
+    <!-- Application Logic & Data -->
+    <script>
+        // === 100 TERMER ===
+        const TERMS = [
+            // 1. ALM (15)
+            { abbr: "ALM", full: "Asset-Liability Management", cat: "ALM", def: "Styrning av balansräkningen för att hantera risker från obalanser i löptider, räntor och valutor mellan tillgångar och skulder." },
+            { abbr: "FTP", full: "Funds Transfer Pricing", cat: "ALM", def: "Internprissättningsmodell för kapital och likviditet som flyttar ränte- och likviditetsrisk från affärsenheter till Treasury." },
+            { abbr: "ALCO", full: "Asset-Liability Committee", cat: "ALM", def: "Bankens kommitté som ansvarar för strategiska beslut kring balansräkning, likviditet, finansiering och marknadsrisk i bankboken." },
+            { abbr: "Banking Book", full: "Bankboken", cat: "ALM", def: "Den del av balansräkningen som inte innehas för kortsiktig handel, t.ex. utlåning, inlåning och långfristiga likviditetsportföljer." },
+            { abbr: "Trading Book", full: "Handelsboken", cat: "ALM", def: "Portfölj av finansiella instrument som innehas med handelsavsikt eller för att säkra positioner i handelsboken." },
+            { abbr: "Repricing Gap", full: "Ränteomsättningsgap", cat: "ALM", def: "Skillnaden mellan tillgångar och skulder som får ny ränta inom ett visst tidsband." },
+            { abbr: "Duration Gap", full: "Durationsgap", cat: "ALM", def: "Skillnaden mellan den räntekänsliga durationen för bankens tillgångar och skulder, justerat för balansräkningens storlek." },
+            { abbr: "Asset-Liability Mismatch", full: "Löptids-/ränteobalans", cat: "ALM", def: "När löptider, räntebindningstider eller valutor skiljer sig åt mellan finansiering (skulder) och utlåning (tillgångar)." },
+            { abbr: "Natural Hedge", full: "Naturlig säkring", cat: "ALM", def: "När tillgångar och skulder har liknande riskegenskaper och därför tar ut varandra utan behov av derivat." },
+            { abbr: "Liquidity Buffer", full: "Likviditetsreserv", cat: "ALM", def: "Portfölj av högkvalitativa, likvida tillgångar som hålls för att täcka kortsiktiga likviditetsutflöden under stress." },
+            { abbr: "Net Stable Funding", full: "Netto stabil finansiering", cat: "ALM", def: "Balansen mellan tillgänglig stabil finansiering och erforderlig stabil finansiering på balansräkningen." },
+            { abbr: "Cost of Funds", full: "Finansieringskostnad", cat: "ALM", def: "Den genomsnittliga eller marginella räntekostnad banken betalar för att finansiera sin balansräkning." },
+            { abbr: "Contingent Funding", full: "Beredskapsfinansiering", cat: "ALM", def: "Planerade och tillgängliga finansieringskällor som aktiveras i händelse av en likviditetskris." },
+            { abbr: "Structural FX", full: "Strukturell valutarisk", cat: "ALM", def: "Valutarisk som uppstår från långsiktiga investeringar i utländska dotterbolag eller kapitalbas i annan valuta än rapporteringsvalutan." },
+            { abbr: "Balance Sheet Optimization", full: "Balansräkningsoptimering", cat: "ALM", def: "Allokering av kapital, likviditet och finansiering för att maximera riskjusterad avkastning inom regulatoriska ramar." },
+
+            // 2. IRRBB (20)
+            { abbr: "IRRBB", full: "Interest Rate Risk in the Banking Book", cat: "IRRBB", def: "Risken för att förändringar i marknadsräntor påverkar bankens räntenetto (NII) eller ekonomiska värde (EVE) i bankboken." },
+            { abbr: "NII", full: "Net Interest Income", cat: "IRRBB", def: "Skillnaden mellan ränteintäkter och räntekostnader; ett resultatmått på kort sikt (vanligtvis 1–3 år)." },
+            { abbr: "EVE", full: "Economic Value of Equity", cat: "IRRBB", def: "Nuvärdet av alla framtida kassaflöden från tillgångar minus skulder (exklusive eget kapital); ett långsiktigt värdemått." },
+            { abbr: "NMD", full: "Non-Maturing Deposits", cat: "IRRBB", def: "Inlåning utan avtalad förfallodag (t.ex. transaktions- och sparkonton) där löptiden och räntekänsligheten måste modelleras." },
+            { abbr: "Core Deposits", full: "Kärninlåning", cat: "IRRBB", def: "Den stabila andel av NMD som förväntas ligga kvar i banken under lång tid och har låg räntekänslighet." },
+            { abbr: "Non-Core Deposits", full: "Icke-kärninlåning", cat: "IRRBB", def: "Den volatila eller priskänsliga andel av NMD som snabbt kan flyttas ut ur banken eller omprissättas vid ränteändringar." },
+            { abbr: "SOT", full: "Supervisory Outlier Test", cat: "IRRBB", def: "Tillsynstester definierade av EBA för att identifiera banker vars EVE eller NII faller för mycket vid standardiserade räntechocker." },
+            { abbr: "SOT EVE", full: "Supervisory Outlier Test - EVE", cat: "IRRBB", def: "Tillsynstest där bankens EVE inte får falla med mer än 15% av kärnprimärkapitalet (Tier 1) i något av de 6 räntescenarierna." },
+            { abbr: "SOT NII", full: "Supervisory Outlier Test - NII", cat: "IRRBB", def: "Tillsynstest som mäter en stor nedgång i räntenettot (1 års horisont) vid parallella räntechocker relativt Tier 1-kapital." },
+            { abbr: "Gap Risk", full: "Gaprisk", cat: "IRRBB", def: "Risken från skillnader i ränteomsättningstidpunkt mellan räntebärande tillgångar, skulder och derivat." },
+            { abbr: "Basis Risk", full: "Basisrisk", cat: "IRRBB", def: "Risken att olika referensräntor (t.ex. STIBOR vs. swapränta) eller löptider rör sig olika mycket trots liknande bindningstid." },
+            { abbr: "Option Risk", full: "Optionsrisk", cat: "IRRBB", def: "Risken från explicita (räntegolv/tak) eller implicita/beteendebaserade optioner (t.ex. förtida lösen av bolån)." },
+            { abbr: "CPR", full: "Constant Prepayment Rate", cat: "IRRBB", def: "Modellerat antagande för hur stor andel av exempelvis bolån som löses i förtid per år." },
+            { abbr: "TDRR", full: "Term Deposit Redemption Rate", cat: "IRRBB", def: "Andelen fasträntekonton (bunden inlåning) som tas ut i förtid av kunden innan förfallodagen." },
+            { abbr: "Pass-Through Rate", full: "Genomslagsgrad (Beta)", cat: "IRRBB", def: "Hur stor andel av en marknadsränteförändring som banken för vidare till kundernas in- eller utlåningsräntor." },
+            { abbr: "Repricing Date", full: "Ränteomsättningsdag", cat: "IRRBB", def: "Det datum då räntan på en tillgång eller skuld nästa gång justeras eller förfaller." },
+            { abbr: "Parallel Shock", full: "Parallell räntechock", cat: "IRRBB", def: "Ett stresscenario där hela räntekurvan skiftas uppåt eller nedåt med lika många punkter på alla löptider." },
+            { abbr: "Steepener", full: "Brantare räntekurva", cat: "IRRBB", def: "Räntescenario där korta räntor faller och långa räntor stiger." },
+            { abbr: "Flattener", full: "Flackare räntekurva", cat: "IRRBB", def: "Räntescenario där korta räntor stiger och långa räntor faller." },
+            { abbr: "Pipeline Risk", full: "Pipeline-risk", cat: "IRRBB", def: "Risken att räntan ändras mellan det att banken lämnat ett lånelöfte/bindande offert och att lånet faktiskt betalas ut." },
+
+            // 3. CSRBB (10)
+            { abbr: "CSRBB", full: "Credit Spread Risk in the Banking Book", cat: "CSRBB", def: "Risken för att förändringar i marknadens kreditspreadar (oavsett emittentens egna kreditrisk) påverkar värdet eller intjäningen i bankboken." },
+            { abbr: "Credit Spread", full: "Kreditspread", cat: "CSRBB", def: "Ränteskillnaden mellan en obligation med kreditrisk och en riskfri referensränta med motsvarande löptid." },
+            { abbr: "Idiosyncratic Risk", full: "Idiosynkratisk risk", cat: "CSRBB", def: "Risk specifik för en enskild emittent/motpart; i CSRBB särskiljs denna från den breda marknadens kreditspreadrisk." },
+            { abbr: "Market Credit Spread", full: "Marknadskreditspread", cat: "CSRBB", def: "Den generella riskpremie som marknaden kräver för en viss rating, sektor eller tillgångsklass." },
+            { abbr: "Market Liquidity Spread", full: "Marknadslikviditetsspread", cat: "CSRBB", def: "Den del av spreaden som kompenserar investeraren för svårigheten att snabbt sälja instrumentet utan prisfall." },
+            { abbr: "CS01", full: "Credit Spread 01", cat: "CSRBB", def: "Priskänsligheten (värdeförändringen) i en portfölj vid en 1 baspunkts (0,01%) förändring i kreditspreaden." },
+            { abbr: "FVOCI", full: "Fair Value Through OCI", cat: "CSRBB", def: "Redovisningskategori där värdeförändringar (t.ex. från kreditspreadar) redovisas i övrigt totalresultat i eget kapital." },
+            { abbr: "FVTPL", full: "Fair Value Through Profit or Loss", cat: "CSRBB", def: "Redovisningskategori där värdeförändringar slår direkt mot resultaträkningen." },
+            { abbr: "Amortized Cost", full: "Upplupet anskaffningsvärde", cat: "CSRBB", def: "Redovisningsvärdering där spreadförändringar inte påverkar bokfört värde löpande, men kan påverka ekonomiskt värde vid omprissättning." },
+            { abbr: "Spread Duration", full: "Spreadduration", cat: "CSRBB", def: "Ett mått på hur känsligt ett instruments nuvärde är för förändringar i kreditspreaden." },
+
+            // 4. Likviditet (15)
+            { abbr: "LCR", full: "Liquidity Coverage Ratio", cat: "Likviditet", def: "Kortsiktigt likviditetsmått: krav på att HQLA ska täcka nettoutflöden under 30 dagars stress (minst 100%)." },
+            { abbr: "NSFR", full: "Net Stable Funding Ratio", cat: "Likviditet", def: "Strukturellt likviditetsmått som säkerställer stabil finansiering på 1 års sikt (ASF / RSF >= 100%)." },
+            { abbr: "HQLA", full: "High-Quality Liquid Assets", cat: "Likviditet", def: "Likvida tillgångar av hög kvalitet (Level 1, 2A, 2B) som enkelt kan omsättas i kontanter under stress." },
+            { abbr: "ASF", full: "Available Stable Funding", cat: "Likviditet", def: "Täljaren i NSFR; viktad summa av bankens eget kapital och skulder som anses stabila på 1 års sikt." },
+            { abbr: "RSF", full: "Required Stable Funding", cat: "Likviditet", def: "Nämnaren i NSFR; viktad summa av bankens tillgångar och åtaganden som kräver stabil finansiering." },
+            { abbr: "Haircut", full: "Värderingsavdrag", cat: "Likviditet", def: "Procentuellt avdrag som görs på marknadsvärdet av säkerheter eller HQLA (t.ex. Level 2-tillgångar) för att spegla prisfallsrisk." },
+            { abbr: "Asset Encumbrance", full: "Intecknade tillgångar", cat: "Likviditet", def: "Andel av bankens tillgångar som är pantsatta som säkerhet (t.ex. för säkerställda obligationer eller repor) och ej kan användas fritt." },
+            { abbr: "Covered Bond", full: "Säkerställd obligation", cat: "Likviditet", def: "Obligation utgiven av bank med en särskild säkerhetsmassa (cover pool) av exempelvis bolån som skydd för investeraren." },
+            { abbr: "Repo", full: "Repurchase Agreement", cat: "Likviditet", def: "Återköpsavtal där en part säljer ett värdepapper och samtidigt förbinder sig att köpa tillbaka det till ett bestämt pris." },
+            { abbr: "Survival Horizon", full: "Överlevnadshorisont", cat: "Likviditet", def: "Hur många dagar eller månader banken kan fortsätta sin verksamhet under ett definierat stresscenario innan likviditeten tar slut." },
+            { abbr: "CFP", full: "Contingency Funding Plan", cat: "Likviditet", def: "Beredskapsplan med tydliga triggers, roller och åtgärder för att hantera en akut likviditetskris." },
+            { abbr: "ILAAP", full: "Internal Liquidity Adequacy Assessment Process", cat: "Likviditet", def: "Bankens interna process för att identifiera, mäta och hantera sin likviditetsrisk och säkerställa tillräckliga buffertar." },
+            { abbr: "Intraday Liquidity", full: "Intradagslikviditet", cat: "Likviditet", def: "Bankens förmåga att möta sina betalningsförpliktelser i realtid under själva handelsdagen." },
+            { abbr: "EWI", full: "Early Warning Indicators", cat: "Likviditet", def: "Tidiga varningssignaler (t.ex. stigande finansieringsspreadar eller minskad inlåning) som fångar upp begynnande likviditetsstress." },
+            { abbr: "Trapped Liquidity", full: "Inlåst likviditet", cat: "Likviditet", def: "Överskottslikviditet i ett dotterbolag eller en valuta som inte fritt kan föras över till moderbolaget på grund av lokala regler." },
+
+            // 5. EBA / Regelverk (15)
+            { abbr: "EBA", full: "European Banking Authority", cat: "EBA / Regelverk", def: "Den europeiska bankmyndigheten som tar fram riktlinjer, tekniska standarder (RTS/ITS) och harmoniserar bankregler inom EU." },
+            { abbr: "CRR", full: "Capital Requirements Regulation", cat: "EBA / Regelverk", def: "EU-förordning (senast CRR III) som fastställer bindande regler för bankers kapitaltäckning, likviditet och bruttosoliditet." },
+            { abbr: "CRD", full: "Capital Requirements Directive", cat: "EBA / Regelverk", def: "EU-direktiv (senast CRD VI) som införlivas i nationell lag och reglerar bl.a. bolagsstyrning, buffertar och Pelare 2." },
+            { abbr: "RTS", full: "Regulatory Technical Standards", cat: "EBA / Regelverk", def: "Bindande tekniska standarder framtagna av EBA och antagna av EU-kommissionen som detaljreglerar CRR/CRD." },
+            { abbr: "ITS", full: "Implementing Technical Standards", cat: "EBA / Regelverk", def: "Bindande genomförandestandarder från EBA, ofta kopplade till format och frekvens för myndighetsrapportering." },
+            { abbr: "SREP", full: "Supervisory Review and Evaluation Process", cat: "EBA / Regelverk", def: "Tillsynsmyndighetens samlade utvärdering av bankens risker, styrning, ICAAP och ILAAP." },
+            { abbr: "COREP", full: "Common Reporting Framework", cat: "EBA / Regelverk", def: "EU-gemensam standardiserad rapportering av kapitaltäckning, risker, likviditet (LCR/NSFR) och bruttosoliditet." },
+            { abbr: "FINREP", full: "Financial Reporting Framework", cat: "EBA / Regelverk", def: "EU-gemensam finansiell rapportering av balans- och resultaträkning samt kreditkvalitet till tillsynsmyndigheter." },
+            { abbr: "IRRBB RTS", full: "EBA RTS on IRRBB Standardized Approach", cat: "EBA / Regelverk", def: "Regelverk som beskriver den standardiserade metoden (SA) och förenklade metoden (S-SA) för att beräkna IRRBB." },
+            { abbr: "EBA GL", full: "EBA Guidelines", cat: "EBA / Regelverk", def: "Riktlinjer från EBA (t.ex. om IRRBB och CSRBB) som banker och tillsynsmyndigheter förväntas följa enligt principen 'följ eller förklara'." },
+            { abbr: "Pillar 1", full: "Pelare 1", cat: "EBA / Regelverk", def: "Minimikapitalkrav för kredit-, marknads- och operativ risk enligt lagstadgade metoder." },
+            { abbr: "Pillar 2", full: "Pelare 2", cat: "EBA / Regelverk", def: "Bankens interna bedömning (ICAAP/ILAAP) samt tillsynsmyndighetens individuella kapital- och likviditetspåslag (P2R/P2G)." },
+            { abbr: "Pillar 3", full: "Pelare 3", cat: "EBA / Regelverk", def: "Krav på offentliggörande av information om risker, kapitaltäckning, likviditet och ersättningar till marknaden." },
+            { abbr: "Output Floor", full: "Kapitalgolv (CRR III)", cat: "EBA / Regelverk", def: "Regel som begränsar hur låga riskvägda tillgångar en bank med interna modeller får ha jämfört med schablonmetoden (72,5% fullt infasad)." },
+            { abbr: "FI / SFSA", full: "Finansinspektionen", cat: "EBA / Regelverk", def: "Den svenska tillsynsmyndigheten för banker och finansmarknaden." },
+
+            // 6. Kapital & Risk (15)
+            { abbr: "ICAAP", full: "Internal Capital Adequacy Assessment Process", cat: "Kapital & Risk", def: "Bankens interna process för att bedöma sitt totala kapitalbehov i förhållande till sin riskprofil." },
+            { abbr: "CET1", full: "Common Equity Tier 1", cat: "Kapital & Risk", def: "Kärnprimärkapital – det mest förlustabsorberande kapitalet, främst aktiekapital och balanserade vinstmedel." },
+            { abbr: "AT1", full: "Additional Tier 1", cat: "Kapital & Risk", def: "Övrigt primärkapital, t.ex. eviga efterställda obligationer som kan skrivas ned eller konverteras till aktier i kris." },
+            { abbr: "Tier 2", full: "Supplementärkapital", cat: "Kapital & Risk", def: "Efterställda lån med lång löptid som absorberar förluster vid en eventuell avveckling/insolvens." },
+            { abbr: "RWA / REA", full: "Risk-Weighted Assets / Risk Exposure Amount", cat: "Kapital & Risk", def: "Tillgångar viktade efter deras risknivå som ligger till grund för beräkning av kapitalkrav." },
+            { abbr: "Leverage Ratio", full: "Bruttosoliditetsgrad", cat: "Kapital & Risk", def: "Icke-riskviktat kapitalmått: Primärkapital (Tier 1) delat med totala exponeringar (minst 3%)." },
+            { abbr: "MREL", full: "Minimum Requirement for Own Funds and Eligible Liabilities", cat: "Kapital & Risk", def: "Krav på kapital och nedskrivningsbara skulder för att en bank ska kunna rekonstrueras utan skattebetalarnas pengar." },
+            { abbr: "CCyB", full: "Countercyclical Capital Buffer", cat: "Kapital & Risk", def: "Kontracyklisk kapitalbuffert som byggs upp i goda tider och kan sänkas av myndigheter i lågkonjunktur." },
+            { abbr: "SyRB", full: "Systemic Risk Buffer", cat: "Kapital & Risk", def: "Systemriskbuffert som skyddar mot långsiktiga, icke-cykliska systemrisker." },
+            { abbr: "P2R / P2G", full: "Pillar 2 Requirement / Guidance", cat: "Kapital & Risk", def: "P2R är ett bindande kapitalkrav från tillsynen; P2G är en kapitalrekommendation för att klara stresstester." },
+            { abbr: "VaR", full: "Value at Risk", cat: "Kapital & Risk", def: "Statistiskt mått på den maximala förlust som inte bör överskridas under en given tidsperiod vid en viss konfidensnivå." },
+            { abbr: "ES", full: "Expected Shortfall", cat: "Kapital & Risk", def: "Genomsnittlig förlust givet att förlusten överstiger VaR-nivån (fångar svansrisk bättre än VaR)." },
+            { abbr: "DV01", full: "Dollar Value of 01", cat: "Kapital & Risk", def: "Förändringen i marknadsvärde för ett instrument eller en portfölj när räntan ändras med 1 baspunkt (0,01%)." },
+            { abbr: "ROE / RAROC", full: "Return on Equity / Risk-Adjusted Return on Capital", cat: "Kapital & Risk", def: "Lönsamhetsmått där vinsten ställs i relation till eget kapital respektive riskjusterat ekonomiskt kapital." },
+            { abbr: "Model Risk", full: "Modellrisk", cat: "Kapital & Risk", def: "Risken för förluster eller felaktiga beslut på grund av brister i utformningen, dataunderlaget eller användningen av finansiella modeller." },
+
+            // 7. Derivat & Modellering (10)
+            { abbr: "IRS", full: "Interest Rate Swap", cat: "Derivat & Modellering", def: "Ränteswap där två parter byter fast ränta mot rörlig ränta för att styra ränterisk." },
+            { abbr: "OIS", full: "Overnight Indexed Swap", cat: "Derivat & Modellering", def: "Ränteswap knuten till en dagslåneränta (t.ex. €STR, SOFR, SWESTR); används ofta för diskontering." },
+            { abbr: "CCS", full: "Cross-Currency Swap", cat: "Derivat & Modellering", def: "Valutaswap där parterna byter både räntebetalningar och nominellt belopp i två olika valutor." },
+            { abbr: "Fair Value Hedge", full: "Säkring av verkligt värde", cat: "Derivat & Modellering", def: "Säkringsredovisning som motverkar resultatpåverkan från värdeförändringar i exempelvis fastförräntad utlåning." },
+            { abbr: "Cash Flow Hedge", full: "Kassaflödessäkring", cat: "Derivat & Modellering", def: "Säkringsredovisning som jämnar ut volatilitet i framtida räntekassaflöden (t.ex. rörlig finansiering)." },
+            { abbr: "IRT", full: "Internal Risk Transfer", cat: "Derivat & Modellering", def: "Intern affär/derivat mellan affärsenheter och Treasury för att centralisera och hantera ränterisk." },
+            { abbr: "Convexity", full: "Konvexitet", cat: "Derivat & Modellering", def: "Mått på krökningen i förhållandet mellan obligationspris och ränta (durationens förändring vid stora ränterörelser)." },
+            { abbr: "Behavioral Maturity", full: "Beteendemässig löptid", cat: "Derivat & Modellering", def: "Den förväntade verkliga löptiden baserad på kundbeteende (t.ex. NMD eller bolån med förtida lösen) snarare än avtal." },
+            { abbr: "Backtesting", full: "Utfallstestning", cat: "Derivat & Modellering", def: "Jämförelse mellan modellens prognostiserade risk/utfall och faktiska historiska utfall för att validera modellens träffsäkerhet." },
+            { abbr: "Key Rate Duration", full: "Nyckelränteduration", cat: "Derivat & Modellering", def: "Mäter en portföljs känslighet för ränteförändringar vid specifika löptidspunkter på räntekurvan (t.ex. 2 år, 5 år, 10 år)." }
+        ];
+
+        const STORAGE_KEY_MISSED = 'bankrisk_quiz_missed_v1';
+        const STORAGE_KEY_THEME = 'bankrisk_quiz_theme_v1';
+
+        let selectedCategory = 'Alla';
+        let missedAbbrs = loadMissed();
+        let currentQuiz = {
+            mode: 'mc', // 'mc' | 'typing'
+            pool: [],
+            index: 0,
+            score: 0,
+            answered: false,
+            isRetryMode: false
+        };
+
+        // === INITIALIZATION ===
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            renderCategoryChips();
+            populateCheatSheetDropdown();
+            updateMissedBadge();
+            renderCheatSheet();
+        });
+
+        function initTheme() {
+            const saved = localStorage.getItem(STORAGE_KEY_THEME);
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        function loadMissed() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_MISSED);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveMissed() {
+            try {
+                localStorage.setItem(STORAGE_KEY_MISSED, JSON.stringify(missedAbbrs));
+            } catch { /* ignore storage errors */ }
+            updateMissedBadge();
+        }
+
+        function addMissed(abbr) {
+            if (!missedAbbrs.includes(abbr)) {
+                missedAbbrs.push(abbr);
+                saveMissed();
+            }
+        }
+
+        function removeMissed(abbr) {
+            const idx = missedAbbrs.indexOf(abbr);
+            if (idx > -1) {
+                missedAbbrs.splice(idx, 1);
+                saveMissed();
+            }
+        }
+
+        function clearMissedTerms() {
+            missedAbbrs = [];
+            saveMissed();
+            showToast('Sparade missade termer har rensats.');
+        }
+
+        function updateMissedBadge() {
+            const badge = document.getElementById('missedBadge');
+            badge.textContent = `${missedAbbrs.length} st i kö`;
+        }
+
+        // === NAVIGATION ===
+        function showView(viewId) {
+            ['view-home', 'view-quiz', 'view-summary', 'view-cheatsheet'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (viewId === 'cheatsheet') renderCheatSheet();
+        }
+
+        // === CATEGORIES ===
+        function getCategories() {
+            return [...new Set(TERMS.map(t => t.cat))];
+        }
+
+        function renderCategoryChips() {
+            const container = document.getElementById('categoryChips');
+            const cats = ['Alla', ...getCategories()];
+            container.innerHTML = '';
+
+            cats.forEach(cat => {
+                const count = cat === 'Alla' ? TERMS.length : TERMS.filter(t => t.cat === cat).length;
+                const active = selectedCategory === cat;
+                const btn = document.createElement('button');
+                btn.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all ${
+                    active
+                        ? 'bg-navy-900 text-white border-navy-900 dark:bg-sky-600 dark:border-sky-600 shadow-sm'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 dark:bg-navy-950 dark:text-slate-300 dark:border-navy-700 dark:hover:bg-navy-800'
+                }`;
+                btn.textContent = `${cat} (${count})`;
+                btn.onclick = () => {
+                    selectedCategory = cat;
+                    document.getElementById('selectedCountBadge').textContent = `${count} termer valda`;
+                    renderCategoryChips();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // === QUIZ LOGIC ===
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function startQuiz(mode) {
+            const pool = selectedCategory === 'Alla'
+                ? [...TERMS]
+                : TERMS.filter(t => t.cat === selectedCategory);
+
+            currentQuiz = {
+                mode,
+                pool: shuffle(pool),
+                index: 0,
+                score: 0,
+                answered: false,
+                isRetryMode: false
+            };
+
+            showView('quiz');
+            renderQuestion();
+        }
+
+        function startMissedQuiz() {
+            if (missedAbbrs.length === 0) {
+                showToast('Inga missade termer att repetera än! Bra jobbat.');
+                return;
+            }
+            const pool = TERMS.filter(t => missedAbbrs.includes(t.abbr));
+            currentQuiz = {
+                mode: 'mc',
+                pool: shuffle(pool),
+                index: 0,
+                score: 0,
+                answered: false,
+                isRetryMode: true
+            };
+            showView('quiz');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const term = currentQuiz.pool[currentQuiz.index];
+            currentQuiz.answered = false;
+
+            // Update header & progress
+            document.getElementById('quizScore').textContent = currentQuiz.score;
+            document.getElementById('quizCurrent').textContent = currentQuiz.index + 1;
+            document.getElementById('quizTotal').textContent = currentQuiz.pool.length;
+            const pct = (currentQuiz.index / currentQuiz.pool.length) * 100;
+            document.getElementById('quizProgressBar').style.width = `${pct}%`;
+
+            document.getElementById('questionCategory').textContent = term.cat;
+            document.getElementById('questionModeLabel').textContent = currentQuiz.isRetryMode
+                ? 'Repetition (Missade)'
+                : (currentQuiz.mode === 'mc' ? 'Flerval' : 'Skrivsvar');
+            document.getElementById('questionDefinition').textContent = term.def;
+
+            // Hide feedback
+            document.getElementById('feedbackBox').classList.add('hidden');
+
+            const mcContainer = document.getElementById('mcContainer');
+            const typingContainer = document.getElementById('typingContainer');
+
+            if (currentQuiz.mode === 'mc') {
+                typingContainer.classList.add('hidden');
+                mcContainer.classList.remove('hidden');
+                mcContainer.innerHTML = '';
+
+                // Build 4 options
+                const options = [term];
+                while (options.length < 4) {
+                    const candidate = TERMS[Math.floor(Math.random() * TERMS.length)];
+                    if (!options.some(o => o.abbr === candidate.abbr)) {
+                        options.push(candidate);
+                    }
+                }
+                shuffle(options).forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-left px-4 py-3.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-950 hover:border-navy-500 dark:hover:border-sky-500 hover:bg-navy-50/50 dark:hover:bg-navy-800/80 transition-all font-medium text-slate-900 dark:text-white flex items-center gap-3';
+                    btn.innerHTML = `<span class="w-7 h-7 rounded-lg bg-white dark:bg-navy-800 border border-slate-200 dark:border-navy-700 text-xs font-bold flex items-center justify-center text-slate-500 dark:text-slate-300 shrink-0">${i + 1}</span><span>${opt.abbr}</span>`;
+                    btn.onclick = () => selectMcOption(btn, opt, term);
+                    mcContainer.appendChild(btn);
+                });
+            } else {
+                mcContainer.classList.add('hidden');
+                typingContainer.classList.remove('hidden');
+                const input = document.getElementById('typingInput');
+                input.value = '';
+                input.disabled = false;
+                document.getElementById('typingSubmitBtn').disabled = false;
+                document.getElementById('typingSubmitBtn').classList.remove('opacity-50');
+                setTimeout(() => input.focus(), 50);
+            }
+        }
+
+        function selectMcOption(clickedBtn, chosen, correct) {
+            if (currentQuiz.answered) return;
+            currentQuiz.answered = true;
+
+            const isCorrect = chosen.abbr === correct.abbr;
+            const buttons = document.getElementById('mcContainer').querySelectorAll('button');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-navy-500', 'dark:hover:border-sky-500', 'hover:bg-navy-50/50');
+                const label = btn.querySelector('span:last-child').textContent;
+                if (label === correct.abbr) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'dark:bg-emerald-950/50', 'dark:text-emerald-200');
+                }
+            });
+
+            if (!isCorrect) {
+                clickedBtn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900', 'dark:bg-rose-950/50', 'dark:text-rose-200');
+            }
+
+            handleResult(isCorrect, correct);
+        }
+
+        function submitTypingAnswer(e) {
+            e.preventDefault();
+            if (currentQuiz.answered) return;
+            const raw = document.getElementById('typingInput').value.trim();
+            if (!raw) return;
+
+            currentQuiz.answered = true;
+            document.getElementById('typingInput').disabled = true;
+            document.getElementById('typingSubmitBtn').disabled = true;
+            document.getElementById('typingSubmitBtn').classList.add('opacity-50');
+
+            const term = currentQuiz.pool[currentQuiz.index];
+            const val = raw.toLowerCase();
+            const isMatch = val === term.abbr.toLowerCase()
+                || val === term.full.toLowerCase()
+                || (term.abbr.includes('/') && term.abbr.toLowerCase().split('/').map(s => s.trim()).includes(val));
+
+            handleResult(isMatch, term);
+        }
+
+        function handleResult(isCorrect, term) {
+            const box = document.getElementById('feedbackBox');
+            const title = document.getElementById('feedbackTitle');
+            const detail = document.getElementById('feedbackDetail');
+            const nextBtn = document.getElementById('nextBtn');
+
+            box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/40', 'dark:border-emerald-800', 'dark:text-emerald-200', 'bg-rose-50', 'border-rose-200', 'text-rose-900', 'dark:bg-rose-950/40', 'dark:border-rose-800', 'dark:text-rose-200');
+
+            if (isCorrect) {
+                currentQuiz.score++;
+                document.getElementById('quizScore').textContent = currentQuiz.score;
+                if (currentQuiz.isRetryMode) removeMissed(term.abbr);
+
+                box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'dark:bg-emerald-950/40', 'dark:border-emerald-800', 'dark:text-emerald-200');
+                title.textContent = '✓ Rätt svar!';
+                detail.innerHTML = `<strong>${term.abbr}</strong> — ${term.full}`;
+                nextBtn.className = 'mt-3 w-full py-3 rounded-xl font-semibold text-sm transition-colors shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white';
+            } else {
+                addMissed(term.abbr);
+                box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900', 'dark:bg-rose-950/40', 'dark:border-rose-800', 'dark:text-rose-200');
+                title.textContent = '✗ Fel svar';
+                detail.innerHTML = `Rätt svar är: <strong>${term.abbr}</strong> (${term.full})`;
+                nextBtn.className = 'mt-3 w-full py-3 rounded-xl font-semibold text-sm transition-colors shadow-sm bg-rose-600 hover:bg-rose-500 text-white';
+            }
+
+            nextBtn.textContent = (currentQuiz.index + 1 >= currentQuiz.pool.length) ? 'Se resultat →' : 'Nästa fråga →';
+            nextBtn.focus();
+        }
+
+        function nextQuestion() {
+            currentQuiz.index++;
+            if (currentQuiz.index >= currentQuiz.pool.length) {
+                showSummary();
+            } else {
+                renderQuestion();
+            }
+        }
+
+        function showSummary() {
+            const total = currentQuiz.pool.length;
+            const score = currentQuiz.score;
+            const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+
+            document.getElementById('summaryScore').textContent = `${score} / ${total}`;
+            document.getElementById('summaryPercent').textContent = `${pct}%`;
+
+            const sub = document.getElementById('summarySubtitle');
+            if (pct === 100) sub.textContent = 'Full pott! Imponerande koll på bankrisk.';
+            else if (pct >= 80) sub.textContent = 'Riktigt starkt resultat!';
+            else if (pct >= 50) sub.textContent = 'Bra grund – repetera gärna de missade termerna.';
+            else sub.textContent = 'Bra träning! Använd fusklappen eller repetera missade termer.';
+
+            const retryBtn = document.getElementById('summaryRetryMissedBtn');
+            if (missedAbbrs.length > 0) {
+                retryBtn.classList.remove('hidden');
+                retryBtn.textContent = `Träna på missade termer (${missedAbbrs.length} st)`;
+            } else {
+                retryBtn.classList.add('hidden');
+            }
+
+            showView('summary');
+        }
+
+        // === CHEAT SHEET ===
+        function populateCheatSheetDropdown() {
+            const select = document.getElementById('cheatCategoryFilter');
+            select.innerHTML = `<option value="Alla">Alla kategorier (100)</option>`;
+            getCategories().forEach(cat => {
+                const count = TERMS.filter(t => t.cat === cat).length;
+                select.innerHTML += `<option value="${cat}">${cat} (${count})</option>`;
+            });
+        }
+
+        function renderCheatSheet() {
+            const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+            const cat = document.getElementById('cheatCategoryFilter').value;
+
+            const filtered = TERMS.filter(t => {
+                const matchCat = cat === 'Alla' || t.cat === cat;
+                const matchQuery = !query
+                    || t.abbr.toLowerCase().includes(query)
+                    || t.full.toLowerCase().includes(query)
+                    || t.def.toLowerCase().includes(query);
+                return matchCat && matchQuery;
+            });
+
+            document.getElementById('cheatCount').textContent = filtered.length;
+            const list = document.getElementById('cheatSheetList');
+            list.innerHTML = '';
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 rounded-2xl p-8 text-center text-slate-500 dark:text-slate-400 text-sm">Inga termer matchade din sökning.</div>`;
+                return;
+            }
+
+            filtered.forEach(t => {
+                const isMissed = missedAbbrs.includes(t.abbr);
+                const card = document.createElement('div');
+                card.className = 'bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-800 rounded-2xl p-5 shadow-sm flex flex-col gap-2';
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-base font-bold text-navy-900 dark:text-white">${t.abbr}</span>
+                            <span class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">${t.full}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            ${isMissed ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300">Missad</span>' : ''}
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-navy-50 text-navy-700 dark:bg-navy-800 dark:text-sky-300">${t.cat}</span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${t.def}</p>
+                `;
+                list.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
+```
