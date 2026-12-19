@@ -1,0 +1,1010 @@
+```html
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BankRisk Reels — ALM, IRRBB, CSRBB & EBA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Scroll-snap feed container */
+        #feed {
+            width: 100%;
+            height: 100dvh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+        /* Hide scrollbars cleanly */
+        #feed::-webkit-scrollbar,
+        #cat-pills::-webkit-scrollbar {
+            display: none;
+        }
+        #feed, #cat-pills {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Individual full-screen reel card */
+        .reel-card {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Safe padding so fixed header, right rail, and bottom bar NEVER overlap text */
+            padding: 112px 76px 78px 20px;
+            overflow: hidden;
+        }
+        @media (min-width: 640px) {
+            .reel-card {
+                padding: 118px 96px 84px 32px;
+            }
+        }
+        .card-inner {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 640px;
+            max-height: 100%;
+            overflow-y: auto;
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+        html:not(.dark) .card-inner {
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        }
+        .card-inner::-webkit-scrollbar {
+            width: 4px;
+        }
+        .card-inner::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+        }
+        /* Subtle radial glow behind each card */
+        .card-glow {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.22;
+        }
+        html:not(.dark) .card-glow {
+            opacity: 0.12;
+        }
+        /* Drawer slide animation */
+        #drawer {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #drawer.closed {
+            transform: translateX(100%);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-black dark:text-slate-100 select-none">
+
+    <!-- FIXED TOP HEADER (Mode toggle + Horizontal Category Pills) -->
+    <header class="fixed top-0 left-0 right-0 z-30 bg-white/85 dark:bg-black/80 backdrop-blur-md border-b border-slate-200/80 dark:border-white/10">
+        <div class="max-w-4xl mx-auto px-3 pt-2.5 pb-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center font-extrabold text-xs shrink-0">
+                    BR
+                </div>
+                <span class="font-bold text-sm tracking-tight truncate">BankRisk Reels</span>
+                <span id="streak-pill" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
+                    Streak: 0
+                </span>
+            </div>
+
+            <!-- Mode Switch: Flashcard / Quiz -->
+            <div class="flex items-center bg-slate-200/80 dark:bg-white/10 p-0.5 rounded-xl shrink-0">
+                <button id="mode-flashcard" type="button" onclick="setMode('flashcard')" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all">
+                    Flashcard
+                </button>
+                <button id="mode-quiz" type="button" onclick="setMode('quiz')" class="px-3 py-1 rounded-lg text-xs font-semibold transition-all">
+                    Quiz
+                </button>
+            </div>
+        </div>
+
+        <!-- Horizontal Scrollable Category Filter Pills -->
+        <div id="cat-pills" class="max-w-4xl mx-auto px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+            <!-- Populated by JS -->
+        </div>
+    </header>
+
+    <!-- MAIN VERTICAL SNAP-SCROLL FEED -->
+    <main id="feed" aria-label="Bankrisk doomscrolling feed"></main>
+
+    <!-- RIGHT-SIDE FLOATING ACTION RAIL -->
+    <aside class="fixed right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-3">
+        <!-- Mastered -->
+        <button id="rail-mastered" type="button" onclick="toggleCurrentMastered()" title="Markera som kan" class="flex flex-col items-center gap-0.5 group">
+            <span class="w-11 h-11 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 shadow-lg flex items-center justify-center transition-transform active:scale-90 group-hover:scale-105">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+            </span>
+            <span id="rail-mastered-count" class="text-[10px] font-bold text-slate-600 dark:text-slate-300">0</span>
+        </button>
+
+        <!-- Missed -->
+        <button id="rail-missed" type="button" onclick="toggleCurrentMissed()" title="Markera som svår/missad" class="flex flex-col items-center gap-0.5 group">
+            <span class="w-11 h-11 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 shadow-lg flex items-center justify-center transition-transform active:scale-90 group-hover:scale-105">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </span>
+            <span id="rail-missed-count" class="text-[10px] font-bold text-slate-600 dark:text-slate-300">0</span>
+        </button>
+
+        <!-- Copy -->
+        <button type="button" onclick="copyCurrentTerm()" title="Kopiera term" class="flex flex-col items-center gap-0.5 group">
+            <span class="w-11 h-11 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 shadow-lg flex items-center justify-center transition-transform active:scale-90 group-hover:scale-105">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+            </span>
+            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Kopiera</span>
+        </button>
+
+        <!-- Shuffle -->
+        <button type="button" onclick="shuffleCurrentFeed()" title="Blanda kort" class="flex flex-col items-center gap-0.5 group">
+            <span class="w-11 h-11 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 shadow-lg flex items-center justify-center transition-transform active:scale-90 group-hover:scale-105">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+            </span>
+            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Blanda</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button type="button" onclick="toggleTheme()" title="Växla ljust/mörkt tema" class="flex flex-col items-center gap-0.5 group">
+            <span class="w-11 h-11 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 shadow-lg flex items-center justify-center transition-transform active:scale-90 group-hover:scale-105">
+                <svg class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                <svg class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </span>
+            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Tema</span>
+        </button>
+
+        <!-- Cheat Sheet Drawer -->
+        <button type="button" onclick="openDrawer()" title="Öppna sökbar fusklapp" class="flex flex-col items-center gap-0.5 group">
+            <span class="w-11 h-11 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-white/15 shadow-lg flex items-center justify-center transition-transform active:scale-90 group-hover:scale-105">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+                </svg>
+            </span>
+            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Lista</span>
+        </button>
+    </aside>
+
+    <!-- FIXED BOTTOM NAVIGATION BAR -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 bg-white/85 dark:bg-black/80 backdrop-blur-md border-t border-slate-200/80 dark:border-white/10">
+        <!-- Category-colored progress bar -->
+        <div class="w-full h-1 bg-slate-200 dark:bg-white/10">
+            <div id="bottom-progress-bar" class="h-full transition-all duration-300" style="width: 1%; background-color: #06b6d4;"></div>
+        </div>
+        <div class="max-w-4xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="navigateCard(-1)" class="px-3 py-1.5 rounded-xl bg-slate-200/80 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-xs font-semibold transition-colors">
+                    ↑ Föreg
+                </button>
+                <button type="button" onclick="navigateCard(1)" class="px-3 py-1.5 rounded-xl bg-slate-200/80 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-xs font-semibold transition-colors">
+                    Nästa ↓
+                </button>
+            </div>
+
+            <div class="text-xs font-bold tabular-nums text-slate-700 dark:text-slate-200">
+                <span id="nav-current">1</span> / <span id="nav-total">0</span>
+            </div>
+
+            <form onsubmit="jumpToCard(event)" class="flex items-center gap-1.5">
+                <input id="jump-input" type="number" min="1" placeholder="#" aria-label="Hoppa till kortnummer"
+                    class="w-14 px-2 py-1 rounded-lg text-xs font-semibold text-center bg-slate-100 dark:bg-white/10 border border-slate-300 dark:border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <button type="submit" class="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-black text-xs font-bold">
+                    Gå
+                </button>
+            </form>
+        </div>
+    </footer>
+
+    <!-- CHEAT SHEET DRAWER OVERLAY -->
+    <div id="drawer-backdrop" onclick="closeDrawer()" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs"></div>
+    <section id="drawer" class="closed fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-white dark:bg-zinc-950 border-l border-slate-200 dark:border-white/10 flex flex-col shadow-2xl">
+        <div class="p-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+            <div>
+                <h2 class="font-bold text-base">Fusklapp / Ordlista</h2>
+                <p id="drawer-count" class="text-xs text-slate-500 dark:text-slate-400">0 termer</p>
+            </div>
+            <button type="button" onclick="closeDrawer()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <div class="p-3 border-b border-slate-200 dark:border-white/10 space-y-2">
+            <input id="drawer-search" type="text" oninput="renderDrawer()" placeholder="Sök förkortning, namn eller förklaring..."
+                class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <select id="drawer-cat" onchange="renderDrawer()" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/10">
+                    <option value="Alla">Alla kategorier</option>
+                </select>
+                <button type="button" onclick="resetProgress()" class="px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 font-semibold">
+                    Nollställ
+                </button>
+            </div>
+        </div>
+        <div id="drawer-list" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </section>
+
+    <!-- TOAST NOTIFICATION (Replaces alert) -->
+    <div id="toast" class="hidden fixed top-28 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black text-xs font-semibold shadow-xl pointer-events-none"></div>
+
+    <script>
+        // ============================================================
+        // 1. KATEGORIER & FÄRGKODNING
+        // ============================================================
+        const CAT_COLORS = {
+            "ALM": "#06b6d4",
+            "IRRBB": "#3b82f6",
+            "CSRBB": "#8b5cf6",
+            "Likviditet": "#10b981",
+            "EBA / Regelverk": "#f59e0b",
+            "Kapital & Risk": "#f43f5e",
+            "Derivat & Modellering": "#6366f1",
+            "Kreditrisk": "#f97316",
+            "Marknadsrisk": "#d946ef",
+            "Operativ & Betalningar": "#84cc16"
+        };
+
+        const CATEGORIES = Object.keys(CAT_COLORS);
+
+        // ============================================================
+        // 2. BANKRISK-TERMER (10 kategorier, välformaterad & verifierad)
+        // ============================================================
+        const RAW_TERMS = [
+            // --- ALM ---
+            ["ALM", "Asset-Liability Management", "ALM", "Styrning av balansräkningen för att hantera obalanser i löptider, räntor och valutor mellan tillgångar och skulder."],
+            ["FTP", "Funds Transfer Pricing", "ALM", "Internprissättningsmodell för kapital och likviditet som flyttar ränte- och likviditetsrisk från affärsenheter till Treasury."],
+            ["ALCO", "Asset-Liability Committee", "ALM", "Bankens kommitté som ansvarar för strategiska beslut kring balansräkning, likviditet, finansiering och bankboksrisk."],
+            ["Banking Book", "Bankboken", "ALM", "Den del av balansräkningen som inte innehas för kortsiktig handel, t.ex. utlåning, inlåning och likviditetsportföljer."],
+            ["Trading Book", "Handelsboken", "ALM", "Portfölj av finansiella instrument som innehas med handelsavsikt eller för att säkra positioner i handelsboken."],
+            ["Repricing Gap", "Ränteomsättningsgap", "ALM", "Skillnaden mellan tillgångar och skulder som får ny ränta inom ett visst tidsband."],
+            ["Duration Gap", "Durationsgap", "ALM", "Skillnaden mellan den räntekänsliga durationen för bankens tillgångar och skulder, justerat för balansräkningens storlek."],
+            ["Natural Hedge", "Naturlig säkring", "ALM", "När tillgångar och skulder har liknande riskegenskaper och därför tar ut varandra utan behov av derivat."],
+            ["Cost of Funds", "Finansieringskostnad", "ALM", "Den genomsnittliga eller marginella räntekostnad banken betalar för att finansiera sin balansräkning."],
+            ["Structural FX", "Strukturell valutarisk", "ALM", "Valutarisk från långsiktiga investeringar i utländska dotterbolag eller kapitalbas i annan valuta än rapporteringsvalutan."],
+            ["Balance Sheet Optimization", "Balansräkningsoptimering", "ALM", "Allokering av kapital, likviditet och finansiering för att maximera riskjusterad avkastning inom regulatoriska ramar."],
+            ["Mismatch Risk", "Obalansrisk", "ALM", "Risken när löptider, räntebindningstider eller valutor skiljer sig åt mellan finansiering och utlåning."],
+
+            // --- IRRBB ---
+            ["IRRBB", "Interest Rate Risk in the Banking Book", "IRRBB", "Risken för att förändringar i marknadsräntor påverkar bankens räntenetto (NII) eller ekonomiska värde (EVE) i bankboken."],
+            ["NII", "Net Interest Income", "IRRBB", "Skillnaden mellan ränteintäkter och räntekostnader; ett resultatmått på kort sikt (vanligtvis 1–3 år)."],
+            ["EVE", "Economic Value of Equity", "IRRBB", "Nuvärdet av alla framtida kassaflöden från tillgångar minus skulder (exklusive eget kapital); ett långsiktigt värdemått."],
+            ["NMD", "Non-Maturing Deposits", "IRRBB", "Inlåning utan avtalad förfallodag (t.ex. transaktions- och sparkonton) där löptid och räntekänslighet måste modelleras."],
+            ["Core Deposits", "Kärninlåning", "IRRBB", "Den stabila andel av NMD som förväntas ligga kvar i banken under lång tid och har låg räntekänslighet."],
+            ["Non-Core Deposits", "Icke-kärninlåning", "IRRBB", "Den volatila och priskänsliga andel av NMD som snabbt kan flyttas eller omprissättas vid ränteändringar."],
+            ["SOT", "Supervisory Outlier Test", "IRRBB", "Tillsynstester från EBA för att identifiera banker vars EVE eller NII faller för mycket vid standardiserade räntechocker."],
+            ["SOT EVE", "Supervisory Outlier Test - EVE", "IRRBB", "Tillsynstest där bankens EVE inte får falla med mer än 15% av Tier 1-kapitalet i något av de 6 räntescenarierna."],
+            ["SOT NII", "Supervisory Outlier Test - NII", "IRRBB", "Tillsynstest som mäter stor nedgång i räntenettot (1 års horisont) vid parallella räntechocker relativt Tier 1-kapital."],
+            ["Gap Risk", "Gaprisk", "IRRBB", "Risken från skillnader i ränteomsättningstidpunkt mellan räntebärande tillgångar, skulder och derivat."],
+            ["Basis Risk", "Basisrisk", "IRRBB", "Risken att olika referensräntor (t.ex. STIBOR vs. swapränta) rör sig olika mycket trots liknande bindningstid."],
+            ["Option Risk", "Optionsrisk", "IRRBB", "Risken från explicita (räntegolv/tak) eller beteendebaserade optioner (t.ex. förtida lösen av bolån)."],
+            ["CPR", "Constant Prepayment Rate", "IRRBB", "Modellerat antagande för hur stor andel av exempelvis bolån som löses i förtid per år."],
+            ["TDRR", "Term Deposit Redemption Rate", "IRRBB", "Andelen fasträntekonton som tas ut i förtid av kunden innan avtalad förfallodag."],
+            ["Pass-Through Rate", "Genomslagsgrad (Beta)", "IRRBB", "Hur stor andel av en marknadsränteförändring som banken för vidare till kundernas in- eller utlåningsräntor."],
+            ["Steepener", "Brantare räntekurva", "IRRBB", "Räntescenario där korta räntor faller och långa räntor stiger."],
+            ["Flattener", "Flackare räntekurva", "IRRBB", "Räntescenario där korta räntor stiger och långa räntor faller."],
+            ["Pipeline Risk", "Pipeline-risk", "IRRBB", "Risken att räntan ändras mellan bindande lånelöfte/offert och att lånet faktiskt betalas ut."],
+
+            // --- CSRBB ---
+            ["CSRBB", "Credit Spread Risk in the Banking Book", "CSRBB", "Risken att förändringar i marknadens kreditspreadar (oavsett emittentens egna kreditrisk) påverkar värde eller intjäning i bankboken."],
+            ["Credit Spread", "Kreditspread", "CSRBB", "Ränteskillnaden mellan en obligation med kreditrisk och en riskfri referensränta med motsvarande löptid."],
+            ["Idiosyncratic Risk", "Idiosynkratisk risk", "CSRBB", "Risk specifik för en enskild emittent/motpart; i CSRBB särskiljs denna från bred marknadskreditspreadrisk."],
+            ["Market Credit Spread", "Marknadskreditspread", "CSRBB", "Den generella riskpremie som marknaden kräver för en viss rating, sektor eller tillgångsklass."],
+            ["Market Liquidity Spread", "Marknadslikviditetsspread", "CSRBB", "Den del av spreaden som kompenserar investeraren för svårigheten att snabbt sälja instrumentet utan prisfall."],
+            ["CS01", "Credit Spread 01", "CSRBB", "Värdeförändringen i en portfölj vid en 1 baspunkts (0,01%) förändring i kreditspreaden."],
+            ["FVOCI", "Fair Value Through OCI", "CSRBB", "Redovisningskategori där värdeförändringar redovisas i övrigt totalresultat i eget kapital."],
+            ["FVTPL", "Fair Value Through Profit or Loss", "CSRBB", "Redovisningskategori där värdeförändringar slår direkt mot resultaträkningen."],
+            ["Amortized Cost", "Upplupet anskaffningsvärde", "CSRBB", "Värderingsmetod där spreadförändringar inte påverkar bokfört värde löpande, men kan påverka ekonomiskt värde."],
+            ["Spread Duration", "Spreadduration", "CSRBB", "Mått på hur känsligt ett instruments nuvärde är för förändringar i kreditspreaden."],
+
+            // --- Likviditet ---
+            ["LCR", "Liquidity Coverage Ratio", "Likviditet", "Kortsiktigt likviditetsmått: krav på att HQLA ska täcka nettoutflöden under 30 dagars stress (minst 100%)."],
+            ["NSFR", "Net Stable Funding Ratio", "Likviditet", "Strukturellt likviditetsmått som säkerställer stabil finansiering på 1 års sikt (ASF / RSF >= 100%)."],
+            ["HQLA", "High-Quality Liquid Assets", "Likviditet", "Likvida tillgångar av hög kvalitet (Level 1, 2A, 2B) som enkelt kan omsättas i kontanter under stress."],
+            ["ASF", "Available Stable Funding", "Likviditet", "Täljaren i NSFR; viktad summa av eget kapital och skulder som anses stabila på 1 års sikt."],
+            ["RSF", "Required Stable Funding", "Likviditet", "Nämnaren i NSFR; viktad summa av tillgångar och åtaganden som kräver stabil finansiering."],
+            ["Haircut", "Värderingsavdrag", "Likviditet", "Procentuellt avdrag på marknadsvärdet av säkerheter eller HQLA för att spegla prisfallsrisk."],
+            ["Asset Encumbrance", "Intecknade tillgångar", "Likviditet", "Andel av tillgångarna som är pantsatta som säkerhet (t.ex. för säkerställda obligationer eller repor)."],
+            ["Covered Bond", "Säkerställd obligation", "Likviditet", "Obligation utgiven av bank med en särskild säkerhetsmassa (cover pool) av exempelvis bolån."],
+            ["Repo", "Repurchase Agreement", "Likviditet", "Återköpsavtal där en part säljer ett värdepapper och förbinder sig att köpa tillbaka det till ett bestämt pris."],
+            ["Survival Horizon", "Överlevnadshorisont", "Likviditet", "Hur länge banken klarar sig under ett definierat stresscenario innan likviditeten tar slut."],
+            ["CFP", "Contingency Funding Plan", "Likviditet", "Beredskapsplan med triggers, roller och åtgärder för att hantera en akut likviditetskris."],
+            ["ILAAP", "Internal Liquidity Adequacy Assessment Process", "Likviditet", "Bankens interna process för att identifiera, mäta och hantera sin likviditetsrisk."],
+            ["Intraday Liquidity", "Intradagslikviditet", "Likviditet", "Bankens förmåga att möta betalningsförpliktelser i realtid under handelsdagen."],
+            ["EWI", "Early Warning Indicators", "Likviditet", "Tidiga varningssignaler (t.ex. stigande spreadar eller minskad inlåning) som fångar begynnande stress."],
+
+            // --- EBA / Regelverk ---
+            ["EBA", "European Banking Authority", "EBA / Regelverk", "Den europeiska bankmyndigheten som tar fram riktlinjer och tekniska standarder (RTS/ITS) inom EU."],
+            ["CRR", "Capital Requirements Regulation", "EBA / Regelverk", "EU-förordning (senast CRR III) med bindande regler för kapitaltäckning, likviditet och bruttosoliditet."],
+            ["CRD", "Capital Requirements Directive", "EBA / Regelverk", "EU-direktiv (senast CRD VI) som införlivas i nationell lag och reglerar styrning, buffertar och Pelare 2."],
+            ["RTS", "Regulatory Technical Standards", "EBA / Regelverk", "Bindande tekniska standarder framtagna av EBA och antagna av EU-kommissionen."],
+            ["ITS", "Implementing Technical Standards", "EBA / Regelverk", "Bindande genomförandestandarder från EBA, ofta kopplade till myndighetsrapportering."],
+            ["SREP", "Supervisory Review and Evaluation Process", "EBA / Regelverk", "Tillsynsmyndighetens samlade utvärdering av bankens risker, styrning, ICAAP och ILAAP."],
+            ["COREP", "Common Reporting Framework", "EBA / Regelverk", "EU-gemensam rapportering av kapitaltäckning, risker, likviditet (LCR/NSFR) och bruttosoliditet."],
+            ["FINREP", "Financial Reporting Framework", "EBA / Regelverk", "EU-gemensam finansiell rapportering av balans- och resultaträkning samt kreditkvalitet."],
+            ["Pillar 1", "Pelare 1", "EBA / Regelverk", "Minimikapitalkrav för kredit-, marknads- och operativ risk enligt lagstadgade metoder."],
+            ["Pillar 2", "Pelare 2", "EBA / Regelverk", "Bankens interna bedömning (ICAAP/ILAAP) samt tillsynens individuella påslag (P2R/P2G)."],
+            ["Pillar 3", "Pelare 3", "EBA / Regelverk", "Krav på offentliggörande av information om risker, kapitaltäckning och likviditet till marknaden."],
+            ["Output Floor", "Kapitalgolv (CRR III)", "EBA / Regelverk", "Begränsar hur låga RWA en bank med interna modeller får ha jämfört med schablonmetoden (72,5%)."],
+            ["FI / SFSA", "Finansinspektionen", "EBA / Regelverk", "Den svenska tillsynsmyndigheten för banker och finansmarknaden."],
+
+            // --- Kapital & Risk ---
+            ["ICAAP", "Internal Capital Adequacy Assessment Process", "Kapital & Risk", "Bankens interna process för att bedöma sitt totala kapitalbehov i förhållande till sin riskprofil."],
+            ["CET1", "Common Equity Tier 1", "Kapital & Risk", "Kärnprimärkapital – det mest förlustabsorberande kapitalet, främst aktiekapital och vinstmedel."],
+            ["AT1", "Additional Tier 1", "Kapital & Risk", "Övrigt primärkapital, t.ex. eviga efterställda obligationer som kan skrivas ned i kris."],
+            ["Tier 2", "Supplementärkapital", "Kapital & Risk", "Efterställda lån med lång löptid som absorberar förluster vid avveckling/insolvens."],
+            ["RWA / REA", "Risk-Weighted Assets / Risk Exposure Amount", "Kapital & Risk", "Tillgångar viktade efter risknivå som ligger till grund för beräkning av kapitalkrav."],
+            ["Leverage Ratio", "Bruttosoliditetsgrad", "Kapital & Risk", "Icke-riskviktat kapitalmått: Primärkapital (Tier 1) delat med totala exponeringar (minst 3%)."],
+            ["MREL", "Minimum Requirement for Own Funds and Eligible Liabilities", "Kapital & Risk", "Krav på kapital och nedskrivningsbara skulder för att möjliggöra resolution utan skattepengar."],
+            ["CCyB", "Countercyclical Capital Buffer", "Kapital & Risk", "Kontracyklisk kapitalbuffert som byggs upp i goda tider och kan sänkas i lågkonjunktur."],
+            ["SyRB", "Systemic Risk Buffer", "Kapital & Risk", "Systemriskbuffert som skyddar mot långsiktiga, icke-cykliska systemrisker."],
+            ["P2R / P2G", "Pillar 2 Requirement / Guidance", "Kapital & Risk", "P2R är bindande kapitalkrav från tillsynen; P2G är en rekommendation för att klara stresstester."],
+            ["VaR", "Value at Risk", "Kapital & Risk", "Statistiskt mått på maximal förlust som inte bör överskridas under given tid och konfidensnivå."],
+            ["ES", "Expected Shortfall", "Kapital & Risk", "Genomsnittlig förlust givet att förlusten överstiger VaR-nivån (fångar svansrisk)."],
+            ["DV01", "Dollar Value of 01", "Kapital & Risk", "Värdeförändring när räntan ändras med 1 baspunkt (0,01%)."],
+            ["RAROC", "Risk-Adjusted Return on Capital", "Kapital & Risk", "Lönsamhetsmått där vinsten ställs i relation till riskjusterat ekonomiskt kapital."],
+
+            // --- Derivat & Modellering ---
+            ["IRS", "Interest Rate Swap", "Derivat & Modellering", "Ränteswap där två parter byter fast ränta mot rörlig ränta för att styra ränterisk."],
+            ["OIS", "Overnight Indexed Swap", "Derivat & Modellering", "Ränteswap knuten till en dagslåneränta (t.ex. €STR, SOFR, SWESTR); används för diskontering."],
+            ["CCS", "Cross-Currency Swap", "Derivat & Modellering", "Valutaswap där parterna byter både räntebetalningar och nominellt belopp i två olika valutor."],
+            ["Fair Value Hedge", "Säkring av verkligt värde", "Derivat & Modellering", "Säkringsredovisning som motverkar resultatpåverkan från värdeförändringar i fastförräntad utlåning."],
+            ["Cash Flow Hedge", "Kassaflödessäkring", "Derivat & Modellering", "Säkringsredovisning som jämnar ut volatilitet i framtida räntekassaflöden."],
+            ["IRT", "Internal Risk Transfer", "Derivat & Modellering", "Intern affär/derivat mellan affärsenheter och Treasury för att centralisera ränterisk."],
+            ["Convexity", "Konvexitet", "Derivat & Modellering", "Mått på krökningen i förhållandet mellan obligationspris och ränta."],
+            ["Behavioral Maturity", "Beteendemässig löptid", "Derivat & Modellering", "Förväntad verklig löptid baserad på kundbeteende snarare än avtalad förfallodag."],
+            ["Backtesting", "Utfallstestning", "Derivat & Modellering", "Jämförelse mellan modellens prognostiserade risk och faktiska historiska utfall."],
+            ["Key Rate Duration", "Nyckelränteduration", "Derivat & Modellering", "Mäter känslighet för ränteförändringar vid specifika löptidspunkter på räntekurvan."],
+
+            // --- Kreditrisk ---
+            ["PD", "Probability of Default", "Kreditrisk", "Sannolikheten att en låntagare eller motpart hamnar i fallissemang (default) inom 12 månader."],
+            ["LGD", "Loss Given Default", "Kreditrisk", "Den procentuella förlust banken beräknar göra om ett fallissemang inträffar, efter säkerheter."],
+            ["EAD", "Exposure at Default", "Kreditrisk", "Det totala exponeringsbeloppet banken har mot motparten vid tidpunkten för fallissemang."],
+            ["ECL", "Expected Credit Loss", "Kreditrisk", "Förväntad kreditförlust enligt IFRS 9 (Steg 1: 12 månader, Steg 2–3: hela löptiden)."],
+            ["IFRS 9", "IFRS 9 Financial Instruments", "Kreditrisk", "Redovisningsstandard som styr klassificering, nedskrivningar (ECL) och säkringsredovisning."],
+            ["IRB", "Internal Ratings-Based Approach", "Kreditrisk", "Metod där banken efter godkännande använder egna modeller (PD, LGD, EAD) för kapitalkrav."],
+            ["NPL", "Non-Performing Loan", "Kreditrisk", "Nödlidande lån, vanligtvis mer än 90 dagar förfallet eller bedömt som osannolikt att betalas."],
+            ["LTV", "Loan-to-Value", "Kreditrisk", "Belåningsgrad: lånets storlek i förhållande till marknadsvärdet på säkerheten (t.ex. bostaden)."],
+
+            // --- Marknadsrisk ---
+            ["FX Risk", "Valutarisk", "Marknadsrisk", "Risken för förluster till följd av förändringar i valutakurser."],
+            ["Delta", "Delta (Optionsgrek)", "Marknadsrisk", "Mäter hur mycket ett derivats pris förändras när underliggande tillgång ändras med 1 enhet."],
+            ["Gamma", "Gamma (Optionsgrek)", "Marknadsrisk", "Mäter hur snabbt delta förändras när priset på underliggande tillgång rör sig."],
+            ["Vega", "Vega (Optionsgrek)", "Marknadsrisk", "Mäter ett derivats priskänslighet mot förändringar i implicit volatilitet."],
+            ["FRTB", "Fundamental Review of the Trading Book", "Marknadsrisk", "Basel/CRR III-ramverk med skärpta krav för beräkning av marknadsriskkapital i handelsboken."],
+            ["CVA", "Credit Valuation Adjustment", "Marknadsrisk", "Värdejustering av OTC-derivat för att spegla motpartens kreditrisk."],
+
+            // --- Operativ & Betalningar ---
+            ["Operational Risk", "Operativ risk", "Operativ & Betalningar", "Risken för förluster till följd av icke ändamålsenliga processer, mänskliga fel, system eller externa händelser."],
+            ["DORA", "Digital Operational Resilience Act", "Operativ & Betalningar", "EU-förordning om digital operativ motståndskraft, IT-säkerhet och hantering av tredjepartsleverantörer."],
+            ["AML / KYC", "Anti-Money Laundering / Know Your Customer", "Operativ & Betalningar", "Regelverk och processer för att motverka penningtvätt, finansiering av terrorism och säkerställa kundkännedom."],
+            ["Conduct Risk", "Uppföranderisk", "Operativ & Betalningar", "Risken för skada mot kunder eller marknader på grund av olämpligt beteende eller felaktig rådgivning."],
+            ["SWIFT", "SWIFT-nätverket", "Operativ & Betalningar", "Globalt säkert meddelandenätverk för internationella betalningsorder mellan banker."],
+            ["ISO 20022", "ISO 20022", "Operativ & Betalningar", "Global öppen standard för finansiella meddelanden med rikare och mer strukturerad data."],
+            ["RIX", "Riksbankens betalningssystem", "Operativ & Betalningar", "Det centrala svenska RTGS-systemet där banker avvecklar stora betalningar i realtid."],
+            ["CLS", "Continuous Linked Settlement", "Operativ & Betalningar", "Globalt avvecklingssystem för valutahandel som eliminerar avvecklingsrisk genom PvP."],
+            ["DvP", "Delivery versus Payment", "Operativ & Betalningar", "Avvecklingsprincip för värdepapper där leverans och betalning sker samtidigt."],
+            ["BCBS 239", "Risk Data Aggregation", "Operativ & Betalningar", "Globala principer för effektiv aggregering av riskdata och snabb, korrekt riskrapportering."]
+        ];
+
+        const TERMS = RAW_TERMS.map((item, idx) => ({
+            id: idx + 1,
+            abbr: item[0],
+            full: item[1],
+            cat: item[2],
+            def: item[3]
+        }));
+
+        // ============================================================
+        // 3. SAFE LOCAL STORAGE HELPERS
+        // ============================================================
+        const LS_THEME = 'br_reels_theme_v1';
+        const LS_MASTERED = 'br_reels_mastered_v1';
+        const LS_MISSED = 'br_reels_missed_v1';
+        const LS_STREAK = 'br_reels_streak_v1';
+
+        function safeGet(key, fallback) {
+            try {
+                const v = localStorage.getItem(key);
+                return v === null ? fallback : v;
+            } catch {
+                return fallback;
+            }
+        }
+        function safeSet(key, value) {
+            try {
+                localStorage.setItem(key, value);
+            } catch { /* ignore in sandboxed iframe */ }
+        }
+        function loadSet(key) {
+            try {
+                const raw = safeGet(key, '[]');
+                return new Set(JSON.parse(raw));
+            } catch {
+                return new Set();
+            }
+        }
+        function saveSet(key, setObj) {
+            safeSet(key, JSON.stringify([...setObj]));
+        }
+
+        // ============================================================
+        // 4. STATE
+        // ============================================================
+        let mode = 'flashcard'; // 'flashcard' | 'quiz'
+        let activeCategory = 'Alla';
+        let activeDeck = [...TERMS];
+        let currentIndex = 0;
+        let masteredIds = loadSet(LS_MASTERED);
+        let missedIds = loadSet(LS_MISSED);
+        let streak = parseInt(safeGet(LS_STREAK, '0'), 10) || 0;
+        let flippedSet = new Set();
+        let quizAnswered = {}; // termId -> { chosenId, isCorrect }
+        let toastTimer = null;
+
+        // ============================================================
+        // 5. INITIALIZATION
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                initTheme();
+                populateCategoryPills();
+                populateDrawerSelect();
+                updateModeUI();
+                updateCountsUI();
+                renderFeed();
+                bindEvents();
+            } catch (err) {
+                console.error('Init error:', err);
+                const feed = document.getElementById('feed');
+                if (feed) {
+                    feed.innerHTML = `<div class="reel-card"><div class="card-inner bg-zinc-900 text-white"><h2 class="font-bold text-lg">Kunde inte ladda kort</h2><p class="text-sm opacity-75 mt-2">${String(err)}</p></div></div>`;
+                }
+            }
+        });
+
+        function initTheme() {
+            const saved = safeGet(LS_THEME, 'dark');
+            if (saved === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            safeSet(LS_THEME, isDark ? 'dark' : 'light');
+            showToast(isDark ? 'Mörkt läge' : 'Ljust läge');
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 1800);
+        }
+
+        // ============================================================
+        // 6. UI HELPERS & RENDERING
+        // ============================================================
+        function populateCategoryPills() {
+            const container = document.getElementById('cat-pills');
+            const list = ['Alla', ...CATEGORIES];
+            container.innerHTML = '';
+            list.forEach(cat => {
+                const color = cat === 'Alla' ? '#0ea5e9' : CAT_COLORS[cat];
+                const count = cat === 'Alla' ? TERMS.length : TERMS.filter(t => t.cat === cat).length;
+                const isActive = activeCategory === cat;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all border';
+                btn.textContent = `${cat} (${count})`;
+                if (isActive) {
+                    btn.style.backgroundColor = color;
+                    btn.style.borderColor = color;
+                    btn.style.color = '#ffffff';
+                } else {
+                    btn.classList.add('bg-transparent', 'border-slate-300', 'dark:border-white/15', 'text-slate-700', 'dark:text-slate-300');
+                    btn.style.borderLeftWidth = '3px';
+                    btn.style.borderLeftColor = color;
+                }
+                btn.onclick = () => selectCategory(cat);
+                container.appendChild(btn);
+            });
+        }
+
+        function populateDrawerSelect() {
+            const sel = document.getElementById('drawer-cat');
+            sel.innerHTML = `<option value="Alla">Alla kategorier (${TERMS.length})</option>`;
+            CATEGORIES.forEach(cat => {
+                const count = TERMS.filter(t => t.cat === cat).length;
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = `${cat} (${count})`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function selectCategory(cat) {
+            activeCategory = cat;
+            activeDeck = cat === 'Alla' ? [...TERMS] : TERMS.filter(t => t.cat === cat);
+            currentIndex = 0;
+            populateCategoryPills();
+            renderFeed();
+            const feed = document.getElementById('feed');
+            feed.scrollTo({ top: 0, behavior: 'auto' });
+        }
+
+        function setMode(newMode) {
+            if (mode === newMode) return;
+            mode = newMode;
+            updateModeUI();
+            renderFeed();
+            scrollToIndex(currentIndex, false);
+        }
+
+        function updateModeUI() {
+            const fcBtn = document.getElementById('mode-flashcard');
+            const qBtn = document.getElementById('mode-quiz');
+            const activeCls = ['bg-white', 'dark:bg-black', 'text-slate-900', 'dark:text-white', 'shadow-sm'];
+            const inactiveCls = ['text-slate-600', 'dark:text-slate-400'];
+
+            fcBtn.classList.remove(...activeCls, ...inactiveCls);
+            qBtn.classList.remove(...activeCls, ...inactiveCls);
+            if (mode === 'flashcard') {
+                fcBtn.classList.add(...activeCls);
+                qBtn.classList.add(...inactiveCls);
+            } else {
+                qBtn.classList.add(...activeCls);
+                fcBtn.classList.add(...inactiveCls);
+            }
+        }
+
+        function updateCountsUI() {
+            document.getElementById('rail-mastered-count').textContent = masteredIds.size;
+            document.getElementById('rail-missed-count').textContent = missedIds.size;
+            document.getElementById('streak-pill').textContent = `Streak: ${streak}`;
+
+            const term = activeDeck[currentIndex];
+            const mBtn = document.getElementById('rail-mastered').querySelector('span');
+            const xBtn = document.getElementById('rail-missed').querySelector('span');
+
+            if (term && masteredIds.has(term.id)) {
+                mBtn.style.backgroundColor = '#10b981';
+                mBtn.style.color = '#ffffff';
+                mBtn.style.borderColor = '#10b981';
+            } else {
+                mBtn.style.backgroundColor = '';
+                mBtn.style.color = '';
+                mBtn.style.borderColor = '';
+            }
+
+            if (term && missedIds.has(term.id)) {
+                xBtn.style.backgroundColor = '#f43f5e';
+                xBtn.style.color = '#ffffff';
+                xBtn.style.borderColor = '#f43f5e';
+            } else {
+                xBtn.style.backgroundColor = '';
+                xBtn.style.color = '';
+                xBtn.style.borderColor = '';
+            }
+        }
+
+        function updateBottomNav() {
+            const total = activeDeck.length;
+            const current = total > 0 ? currentIndex + 1 : 0;
+            document.getElementById('nav-current').textContent = current;
+            document.getElementById('nav-total').textContent = total;
+            document.getElementById('jump-input').max = total;
+
+            const pct = total > 0 ? (current / total) * 100 : 0;
+            const bar = document.getElementById('bottom-progress-bar');
+            const term = activeDeck[currentIndex];
+            const color = term ? (CAT_COLORS[term.cat] || '#06b6d4') : '#06b6d4';
+            bar.style.width = `${pct}%`;
+            bar.style.backgroundColor = color;
+            updateCountsUI();
+        }
+
+        function buildQuizOptions(term) {
+            const opts = [term];
+            const pool = TERMS.filter(t => t.id !== term.id);
+            while (opts.length < 4 && pool.length > 0) {
+                const idx = Math.floor(Math.random() * pool.length);
+                opts.push(pool.splice(idx, 1)[0]);
+            }
+            for (let i = opts.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [opts[i], opts[j]] = [opts[j], opts[i]];
+            }
+            return opts;
+        }
+
+        function renderFeed() {
+            const feed = document.getElementById('feed');
+            const frag = document.createDocumentFragment();
+
+            activeDeck.forEach((term, index) => {
+                const color = CAT_COLORS[term.cat] || '#06b6d4';
+                const card = document.createElement('section');
+                card.className = 'reel-card';
+                card.dataset.index = index;
+                card.dataset.id = term.id;
+
+                const isFlipped = flippedSet.has(term.id);
+                const inner = document.createElement('div');
+                inner.className = 'card-inner bg-white/95 dark:bg-zinc-950/90 backdrop-blur-md';
+                inner.style.borderLeft = `4px solid ${color}`;
+
+                let bodyHtml = '';
+                if (mode === 'flashcard') {
+                    bodyHtml = `
+                        <div class="cursor-pointer" onclick="flipCard(${term.id})">
+                            <div class="flex items-center justify-between gap-2 mb-4">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold text-white" style="background-color: ${color};">
+                                    ${term.cat}
+                                </span>
+                                <span class="text-xs font-semibold tabular-nums text-slate-400">#${index + 1}</span>
+                            </div>
+                            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-slate-900 dark:text-white">
+                                ${term.abbr}
+                            </h2>
+                            <p class="text-sm font-medium mt-1.5" style="color: ${color};">${term.full}</p>
+
+                            <div class="mt-6 pt-5 border-t border-slate-200 dark:border-white/10">
+                                ${isFlipped
+                                    ? `<p class="text-base sm:text-lg leading-relaxed text-slate-700 dark:text-slate-200">${term.def}</p>
+                                       <p class="text-xs text-slate-400 mt-4">Tryck eller Space för att dölja svar</p>`
+                                    : `<div class="py-6 text-center rounded-2xl border border-dashed border-slate-300 dark:border-white/20 bg-slate-50/70 dark:bg-white/5">
+                                           <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Tryck för att visa definition</p>
+                                           <p class="text-xs text-slate-400 mt-1">(eller tryck Space / Enter)</p>
+                                       </div>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const options = buildQuizOptions(term);
+                    const answered = quizAnswered[term.id];
+                    const optsHtml = options.map((opt, oi) => {
+                        let cls = 'w-full text-left px-3.5 py-2.5 rounded-xl border text-sm font-semibold transition-all flex items-center gap-2.5 ';
+                        if (!answered) {
+                            cls += 'border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 hover:border-sky-500';
+                        } else if (opt.id === term.id) {
+                            cls += 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+                        } else if (answered.chosenId === opt.id) {
+                            cls += 'border-rose-500 bg-rose-500/15 text-rose-700 dark:text-rose-300';
+                        } else {
+                            cls += 'border-slate-200 dark:border-white/10 opacity-50';
+                        }
+                        return `<button type="button" class="${cls}" ${answered ? 'disabled' : ''} onclick="answerQuiz(${term.id}, ${opt.id})">
+                            <span class="w-6 h-6 rounded-md bg-black/5 dark:bg-white/10 text-xs flex items-center justify-center shrink-0">${oi + 1}</span>
+                            <span class="truncate">${opt.abbr}</span>
+                        </button>`;
+                    }).join('');
+
+                    bodyHtml = `
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-4">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold text-white" style="background-color: ${color};">
+                                    ${term.cat}
+                                </span>
+                                <span class="text-xs font-semibold tabular-nums text-slate-400">Quiz #${index + 1}</span>
+                            </div>
+                            <p class="text-base sm:text-lg font-medium leading-relaxed text-slate-800 dark:text-slate-100 mb-5">
+                                ${term.def}
+                            </p>
+                            <div class="space-y-2">${optsHtml}</div>
+                            ${answered ? `<p class="mt-4 text-xs font-semibold ${answered.isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+                                ${answered.isCorrect ? '✓ Rätt!' : '✗ Fel.'} ${term.abbr} — ${term.full}
+                            </p>` : ''}
+                        </div>
+                    `;
+                }
+
+                inner.innerHTML = bodyHtml;
+
+                const glow = document.createElement('div');
+                glow.className = 'card-glow';
+                glow.style.background = `radial-gradient(circle at 50% 40%, ${color} 0%, transparent 65%)`;
+
+                card.appendChild(glow);
+                card.appendChild(inner);
+                frag.appendChild(card);
+            });
+
+            feed.innerHTML = '';
+            feed.appendChild(frag);
+            updateBottomNav();
+        }
+
+        // ============================================================
+        // 7. INTERACTIONS
+        // ============================================================
+        function flipCard(termId) {
+            if (flippedSet.has(termId)) {
+                flippedSet.delete(termId);
+            } else {
+                flippedSet.add(termId);
+            }
+            const scrollTop = document.getElementById('feed').scrollTop;
+            renderFeed();
+            document.getElementById('feed').scrollTop = scrollTop;
+        }
+
+        function answerQuiz(termId, chosenId) {
+            if (quizAnswered[termId]) return;
+            const isCorrect = termId === chosenId;
+            quizAnswered[termId] = { chosenId, isCorrect };
+
+            if (isCorrect) {
+                streak++;
+                masteredIds.add(termId);
+                missedIds.delete(termId);
+                showToast('Rätt svar!');
+            } else {
+                streak = 0;
+                missedIds.add(termId);
+                showToast('Fel — sparad under missade');
+            }
+            saveSet(LS_MASTERED, masteredIds);
+            saveSet(LS_MISSED, missedIds);
+            safeSet(LS_STREAK, String(streak));
+
+            const scrollTop = document.getElementById('feed').scrollTop;
+            renderFeed();
+            document.getElementById('feed').scrollTop = scrollTop;
+        }
+
+        function toggleCurrentMastered() {
+            const term = activeDeck[currentIndex];
+            if (!term) return;
+            if (masteredIds.has(term.id)) {
+                masteredIds.delete(term.id);
+                showToast('Borttagen från kan');
+            } else {
+                masteredIds.add(term.id);
+                missedIds.delete(term.id);
+                showToast('Markerad som kan ✓');
+            }
+            saveSet(LS_MASTERED, masteredIds);
+            saveSet(LS_MISSED, missedIds);
+            updateCountsUI();
+        }
+
+        function toggleCurrentMissed() {
+            const term = activeDeck[currentIndex];
+            if (!term) return;
+            if (missedIds.has(term.id)) {
+                missedIds.delete(term.id);
+                showToast('Borttagen från missade');
+            } else {
+                missedIds.add(term.id);
+                masteredIds.delete(term.id);
+                showToast('Sparad under missade');
+            }
+            saveSet(LS_MASTERED, masteredIds);
+            saveSet(LS_MISSED, missedIds);
+            updateCountsUI();
+        }
+
+        function copyCurrentTerm() {
+            const term = activeDeck[currentIndex];
+            if (!term) return;
+            const text = `${term.abbr} (${term.full}) [${term.cat}]: ${term.def}`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Kopierad till urklipp!');
+            } catch {
+                showToast('Kunde inte kopiera');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function shuffleCurrentFeed() {
+            for (let i = activeDeck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [activeDeck[i], activeDeck[j]] = [activeDeck[j], activeDeck[i]];
+            }
+            currentIndex = 0;
+            renderFeed();
+            scrollToIndex(0, false);
+            showToast('Korten blandades!');
+        }
+
+        function scrollToIndex(idx, smooth = true) {
+            const clamped = Math.max(0, Math.min(activeDeck.length - 1, idx));
+            currentIndex = clamped;
+            const feed = document.getElementById('feed');
+            feed.scrollTo({ top: clamped * feed.clientHeight, behavior: smooth ? 'smooth' : 'auto' });
+            updateBottomNav();
+        }
+
+        function navigateCard(delta) {
+            scrollToIndex(currentIndex + delta, true);
+        }
+
+        function jumpToCard(e) {
+            e.preventDefault();
+            const input = document.getElementById('jump-input');
+            const num = parseInt(input.value, 10);
+            if (!isNaN(num) && num >= 1 && num <= activeDeck.length) {
+                scrollToIndex(num - 1, true);
+                input.value = '';
+                input.blur();
+            } else {
+                showToast(`Ange 1–${activeDeck.length}`);
+            }
+        }
+
+        // ============================================================
+        // 8. CHEAT SHEET DRAWER
+        // ============================================================
+        function openDrawer() {
+            document.getElementById('drawer').classList.remove('closed');
+            document.getElementById('drawer-backdrop').classList.remove('hidden');
+            renderDrawer();
+        }
+
+        function closeDrawer() {
+            document.getElementById('drawer').classList.add('closed');
+            document.getElementById('drawer-backdrop').classList.add('hidden');
+        }
+
+        function renderDrawer() {
+            const q = (document.getElementById('drawer-search').value || '').trim().toLowerCase();
+            const cat = document.getElementById('drawer-cat').value;
+            const listEl = document.getElementById('drawer-list');
+
+            const filtered = TERMS.filter(t => {
+                const matchCat = cat === 'Alla' || t.cat === cat;
+                const matchQ = !q
+                    || t.abbr.toLowerCase().includes(q)
+                    || t.full.toLowerCase().includes(q)
+                    || t.def.toLowerCase().includes(q);
+                return matchCat && matchQ;
+            });
+
+            document.getElementById('drawer-count').textContent = `${filtered.length} av ${TERMS.length} termer`;
+            const frag = document.createDocumentFragment();
+
+            filtered.forEach(t => {
+                const color = CAT_COLORS[t.cat] || '#06b6d4';
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'w-full text-left p-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors';
+                item.style.borderLeft = `4px solid ${color}`;
+                item.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm">${t.abbr}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background-color:${color};">${t.cat}</span>
+                    </div>
+                    <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">${t.full}</div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">${t.def}</p>
+                `;
+                item.onclick = () => {
+                    activeCategory = 'Alla';
+                    activeDeck = [...TERMS];
+                    populateCategoryPills();
+                    renderFeed();
+                    const targetIdx = activeDeck.findIndex(x => x.id === t.id);
+                    closeDrawer();
+                    setTimeout(() => scrollToIndex(targetIdx >= 0 ? targetIdx : 0, false), 60);
+                };
+                frag.appendChild(item);
+            });
+
+            listEl.innerHTML = '';
+            listEl.appendChild(frag);
+        }
+
+        function resetProgress() {
+            masteredIds.clear();
+            missedIds.clear();
+            streak = 0;
+            quizAnswered = {};
+            saveSet(LS_MASTERED, masteredIds);
+            saveSet(LS_MISSED, missedIds);
+            safeSet(LS_STREAK, '0');
+            updateCountsUI();
+            renderFeed();
+            showToast('Framsteg nollställda');
+        }
+
+        // ============================================================
+        // 9. SCROLL & KEYBOARD EVENTS
+        // ============================================================
+        function bindEvents() {
+            const feed = document.getElementById('feed');
+            let scrollTimeout = null;
+            feed.addEventListener('scroll', () => {
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                    const h = feed.clientHeight || 1;
+                    const idx = Math.round(feed.scrollTop / h);
+                    if (idx !== currentIndex && idx >= 0 && idx < activeDeck.length) {
+                        currentIndex = idx;
+                        updateBottomNav();
+                    }
+                }, 40);
+            }, { passive: true });
+
+            document.addEventListener('keydown', (e) => {
+                const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    navigateCard(1);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    navigateCard(-1);
+                } else if ((e.key === ' ' || e.key === 'Enter') && mode === 'flashcard') {
+                    e.preventDefault();
+                    const term = activeDeck[currentIndex];
+                    if (term) flipCard(term.id);
+                } else if (e.key === 'Escape') {
+                    closeDrawer();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+```
