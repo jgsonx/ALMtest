@@ -1,0 +1,1484 @@
+```html
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BankRisk Reels — 500 Bank- & Risktermer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Core Reels Vertical Snap-Scroll */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #reels-feed {
+            height: 100dvh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        #reels-feed::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .reel-card {
+            height: 100dvh;
+            width: 100%;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        /* Horizontal scroll pills without visible scrollbar */
+        .no-scrollbar {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Subtle pop animation for action rail buttons */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.28); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Slide-up drawer transition */
+        .drawer-backdrop {
+            transition: opacity 0.25s ease;
+        }
+        .drawer-panel {
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Flashcard reveal animation */
+        @keyframes revealFade {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-reveal {
+            animation: revealFade 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#05080f] dark:text-slate-100 font-sans select-none">
+
+    <!-- ================= FLOATING TOP BAR ================= -->
+    <header class="fixed top-0 left-0 right-0 z-30 pointer-events-none pt-3 px-3 sm:px-5 bg-gradient-to-b from-slate-100/95 via-slate-100/80 to-transparent dark:from-[#05080f]/95 dark:via-[#05080f]/80 dark:to-transparent pb-5">
+        <div class="max-w-lg mx-auto flex flex-col gap-2.5 pointer-events-auto">
+            <!-- Row 1: Brand + Mode Toggle + Progress/Streak -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-[0_0_10px_rgba(14,165,233,0.9)]"></span>
+                    <span class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white">BankRisk Reels</span>
+                </div>
+
+                <!-- Compact Mode Switcher (Quiz / Flashcard) -->
+                <div class="inline-flex items-center bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 rounded-full p-0.5 text-[11px] font-semibold shadow-sm">
+                    <button id="mode-quiz-btn" onclick="setMode('quiz')" class="px-2.5 py-1 rounded-full transition-all bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950">
+                        Quiz
+                    </button>
+                    <button id="mode-flash-btn" onclick="setMode('flash')" class="px-2.5 py-1 rounded-full transition-all text-slate-600 dark:text-slate-300">
+                        Flashcard
+                    </button>
+                </div>
+
+                <!-- Streak & Progress Pill -->
+                <div class="flex items-center gap-2 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm">
+                    <span class="flex items-center gap-0.5 text-amber-500" title="Nuvarande streak">
+                        🔥<span id="streak-count">0</span>
+                    </span>
+                    <span class="text-slate-300 dark:text-slate-600">|</span>
+                    <span class="text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                        <span id="progress-dot" class="w-2 h-2 rounded-full bg-cyan-500 transition-colors"></span>
+                        <span id="progress-pill">1 / 500</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Row 2: Horizontally Scrollable Category Filter Chips -->
+            <div id="category-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= VERTICAL SNAP-SCROLL FEED ================= -->
+    <main id="reels-feed" tabindex="0">
+        <!-- Full-screen Reel Cards rendered by JS -->
+    </main>
+
+    <!-- ================= RIGHT-SIDE FLOATING ACTION RAIL ================= -->
+    <aside class="fixed right-3 sm:right-5 bottom-24 z-30 flex flex-col items-center gap-3 max-w-lg">
+        <!-- 1. Heart / Mastered (Kunde) -->
+        <button onclick="toggleMasteredCurrent()" id="rail-heart-btn" class="flex flex-col items-center gap-0.5 group" title="Markera som sparad / kan">
+            <span class="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shadow-lg transition-transform active:scale-90">
+                <svg id="rail-heart-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-600 dark:text-slate-200 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                </svg>
+            </span>
+            <span id="rail-heart-count" class="text-[10px] font-bold text-slate-600 dark:text-slate-300 drop-shadow">0</span>
+        </button>
+
+        <!-- 2. Flag / 'Svår' (Missade / Review queue) -->
+        <button onclick="toggleMissedCurrent()" id="rail-flag-btn" class="flex flex-col items-center gap-0.5 group" title="Flagga som svår">
+            <span class="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shadow-lg transition-transform active:scale-90">
+                <svg id="rail-flag-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-600 dark:text-slate-200 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+                </svg>
+            </span>
+            <span id="rail-flag-count" class="text-[10px] font-bold text-slate-600 dark:text-slate-300 drop-shadow">0</span>
+        </button>
+
+        <!-- 3. Share / Copy Term -->
+        <button onclick="copyCurrentTerm()" class="flex flex-col items-center gap-0.5 group" title="Kopiera term & definition">
+            <span class="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shadow-lg transition-transform active:scale-90">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-600 dark:text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+            </span>
+            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300 drop-shadow">Kopiera</span>
+        </button>
+
+        <!-- 4. Shuffle Feed -->
+        <button onclick="shuffleFeed()" class="flex flex-col items-center gap-0.5 group" title="Blanda ordningen">
+            <span class="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shadow-lg transition-transform active:scale-90">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-600 dark:text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h4l3 6 3-6h6M4 20h4l3-6 3 6h6M16 4l4 4-4 4M16 20l4-4-4-4" />
+                </svg>
+            </span>
+            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300 drop-shadow">Blanda</span>
+        </button>
+
+        <!-- 5. Theme Toggle -->
+        <button onclick="toggleTheme()" class="flex flex-col items-center gap-0.5 group" title="Byt tema (Mörkt/Ljust)">
+            <span class="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shadow-lg transition-transform active:scale-90">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-700 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+            </span>
+            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300 drop-shadow">Tema</span>
+        </button>
+
+        <!-- 6. Cheat Sheet / Search Drawer -->
+        <button onclick="openDrawer()" class="flex flex-col items-center gap-0.5 group" title="Öppna ordlista / sök">
+            <span class="w-10 h-10 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-center shadow-lg transition-transform active:scale-90">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-600 dark:text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </span>
+            <span class="text-[10px] font-bold text-slate-600 dark:text-slate-300 drop-shadow">Lista</span>
+        </button>
+    </aside>
+
+    <!-- ================= BOTTOM AUTO-SCROLL + JUMP TO # BAR ================= -->
+    <div class="fixed bottom-3 left-0 right-0 z-20 pointer-events-none flex justify-center px-3">
+        <div id="bottom-nav-bar" class="pointer-events-auto flex items-center gap-2.5 bg-white/80 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/70 dark:border-slate-700/60 rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 shadow transition-colors">
+            <span id="bottom-cat-dot" class="w-2 h-2 rounded-full bg-cyan-500 shrink-0 transition-colors"></span>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="autoscroll-toggle" class="accent-sky-500 w-3.5 h-3.5 rounded" onchange="toggleAutoScroll()">
+                <span>Auto</span>
+            </label>
+            <span class="text-slate-300 dark:text-slate-600">|</span>
+            <form onsubmit="handleJumpSubmit(event)" class="flex items-center gap-1">
+                <span class="text-slate-500 dark:text-slate-400">Hoppa till #</span>
+                <input id="jump-input" type="number" min="1" max="500" placeholder="1-500"
+                    class="w-12 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-[11px] font-bold text-center focus:outline-none focus:ring-1 focus:ring-sky-500">
+            </form>
+            <span class="text-slate-300 dark:text-slate-600 hidden sm:inline">|</span>
+            <span class="hidden sm:inline text-[10px] text-slate-400">↑↓ · Space</span>
+        </div>
+    </div>
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/95 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-bold px-4 py-2 rounded-full shadow-xl transition-opacity">
+        <span id="toast-text"></span>
+    </div>
+
+    <!-- ================= SEARCHABLE CHEAT SHEET DRAWER ================= -->
+    <div id="drawer" class="fixed inset-0 z-50 hidden">
+        <div id="drawer-backdrop" onclick="closeDrawer()" class="drawer-backdrop absolute inset-0 bg-black/70 backdrop-blur-sm opacity-0"></div>
+        <div id="drawer-panel" class="drawer-panel absolute bottom-0 left-0 right-0 max-h-[86dvh] bg-white dark:bg-[#0b1120] border-t border-slate-200 dark:border-slate-700 rounded-t-3xl flex flex-col translate-y-full shadow-2xl max-w-2xl mx-auto">
+            <!-- Handle -->
+            <div class="pt-3 pb-2 flex flex-col items-center border-b border-slate-200 dark:border-slate-800 px-5">
+                <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-600 mb-3"></div>
+                <div class="w-full flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Ordlista & Fusklapp</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Visar <span id="drawer-count">500</span> av 500 termer</p>
+                    </div>
+                    <button onclick="closeDrawer()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="w-full relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input id="drawer-search" type="text" oninput="debouncedRenderDrawer()" placeholder="Sök förkortning, namn, kategori eller förklaring..."
+                        class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+            </div>
+            <div id="drawer-list" class="overflow-y-auto p-4 space-y-2 flex-1">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 500 DISTINCT BANKING & RISK TERMS =================
+        // Format: [abbr, fullName, category, definition]
+        const RAW_TERMS = [
+            // --- 1. ALM & BALANSRÄKNINGSSTYRNING (50) ---
+            ["ALM", "Asset-Liability Management", "ALM", "Styrning av balansräkningen för att hantera risker från obalanser i löptider, räntor och valutor mellan tillgångar och skulder."],
+            ["FTP", "Funds Transfer Pricing", "ALM", "Internprissättningsmodell för kapital och likviditet som flyttar ränte- och likviditetsrisk från affärsenheter till Treasury."],
+            ["ALCO", "Asset-Liability Committee", "ALM", "Bankens kommitté som ansvarar för strategiska beslut kring balansräkning, likviditet, finansiering och marknadsrisk i bankboken."],
+            ["Banking Book", "Bankboken", "ALM", "Den del av balansräkningen som inte innehas för kortsiktig handel, t.ex. utlåning, inlåning och långfristiga likviditetsportföljer."],
+            ["Trading Book", "Handelsboken", "ALM", "Portfölj av finansiella instrument som innehas med handelsavsikt eller för att säkra positioner i handelsboken."],
+            ["Repricing Gap", "Ränteomsättningsgap", "ALM", "Skillnaden mellan tillgångar och skulder som får ny ränta inom ett visst tidsband."],
+            ["Duration Gap", "Durationsgap", "ALM", "Skillnaden mellan den räntekänsliga durationen för bankens tillgångar och skulder, justerat för balansräkningens storlek."],
+            ["Asset-Liability Mismatch", "Löptids-/ränteobalans", "ALM", "När löptider, räntebindningstider eller valutor skiljer sig åt mellan finansiering (skulder) och utlåning (tillgångar)."],
+            ["Natural Hedge", "Naturlig säkring", "ALM", "När tillgångar och skulder har liknande riskegenskaper och därför tar ut varandra utan behov av derivat."],
+            ["Liquidity Buffer", "Likviditetsreserv", "ALM", "Portfölj av högkvalitativa, likvida tillgångar som hålls för att täcka kortsiktiga likviditetsutflöden under stress."],
+            ["Cost of Funds", "Finansieringskostnad", "ALM", "Den genomsnittliga eller marginella räntekostnad banken betalar för att finansiera sin balansräkning."],
+            ["Contingent Funding", "Beredskapsfinansiering", "ALM", "Planerade och tillgängliga finansieringskällor som aktiveras i händelse av en likviditetskris."],
+            ["Structural FX", "Strukturell valutarisk", "ALM", "Valutarisk som uppstår från långsiktiga investeringar i utländska dotterbolag eller kapitalbas i annan valuta än rapporteringsvalutan."],
+            ["Balance Sheet Optimization", "Balansräkningsoptimering", "ALM", "Allokering av kapital, likviditet och finansiering för att maximera riskjusterad avkastning inom regulatoriska ramar."],
+            ["Treasury", "Central Finansavdelning", "ALM", "Enheten i banken som hanterar likviditet, kapital, upplåning, internprissättning (FTP) och balansräkningsrisker."],
+            ["Group Treasury", "Koncern-Treasury", "ALM", "Central styrningsfunktion som samordnar finansiering, likviditetsbuffertar och valutaexponering i en bankkoncern."],
+            ["Matched Maturity FTP", "Löptidsmatchad FTP", "ALM", "FTP-metod där varje tillgång och skuld prissätts efter en intern räntekurva som motsvarar dess exakta löptid och räntebindning."],
+            ["Pooled FTP", "Poolad FTP", "ALM", "Enklare FTP-modell där alla affärsenheter får en genomsnittlig internränta från en gemensam likviditetspool."],
+            ["Term Liquidity Premium", "Löptidsjusterad likviditetspremie", "ALM", "Den extra finansieringskostnad banken betalar för långfristig upplåning jämfört med en riskfri swapränta."],
+            ["Contingent Liquidity Cost", "Beredskapslikviditetskostnad", "ALM", "Intern FTP-kostnad som belastar outnyttjade kreditlöften för att täcka kostnaden för att hålla extra HQLA-reserv."],
+            ["Zero-Sum FTP", "Nollsummespel i FTP", "ALM", "Principen att summan av alla interna FTP-intäkter och FTP-kostnader i banken ska ta ut varandra i koncernresultatet."],
+            ["FTP Basis Curve", "FTP-basiskurva", "ALM", "Skillnaden mellan bankens faktiska upplåningskurva och den riskfria referenskurvan som används i internprissättning."],
+            ["Funding Gap", "Finansieringsgap", "ALM", "Skillnaden mellan bankens totala utlåning och dess stabila kundinlåning som måste täckas via marknadsfinansiering."],
+            ["LTD Ratio", "Loan-to-Deposit Ratio", "ALM", "Kvoten mellan total utlåning och total inlåning; mäter hur stor del av utlåningen som finansieras av kundinlåning."],
+            ["Wholesale Funding", "Marknadsfinansiering", "ALM", "Upplåning från professionella investerare och institutioner via obligationer, certifikat och interbankmarknaden."],
+            ["Retail Funding", "Privatkundsfinansiering", "ALM", "Finansiering som kommer från privatpersoners och mindre företags inlåningskonton."],
+            ["Maturity Transformation", "Löptidsomvandling", "ALM", "Bankens kärnfunktion att ta emot kortfristig inlåning och omvandla den till långfristig utlåning."],
+            ["Balance Sheet Leverage", "Balansräkningshävstång", "ALM", "Förhållandet mellan bankens totala tillgångar och dess egna kapital."],
+            ["Deleveraging", "Skuldnedväxling", "ALM", "Medveten minskning av balansräkningens storlek och skuldsättning för att stärka kapital- och likviditetskvoter."],
+            ["FX Funding Swap", "Valutafinansieringsswap", "ALM", "Användning av korta eller långa valutaswappar för att omvandla överskottslikviditet i en valuta till finansiering i en annan."],
+            ["Currency Mismatch", "Valutaobalans", "ALM", "När tillgångar och skulder är denominerade i olika valutor utan fullständig säkring."],
+            ["Capital Hedge", "Kapitalsäkring", "ALM", "Säkring av kapitaltäckningskvotens (CET1-kvotens) känslighet mot valutakursförändringar i utländska dotterbolag."],
+            ["Earnings Hedge", "Resultatsäkring", "ALM", "Derivatstrategi för att skydda bankens framtida räntenetto (NII) mot ogynnsamma ränterörelser."],
+            ["Equity Hedging", "Eget kapital-säkring", "ALM", "Investering av bankens eget kapital i räntebärande tillgångar eller derivat för att stabilisera långsiktig avkastning."],
+            ["Net Worth Duration", "Eget kapital-duration", "ALM", "Durationen på bankens nettotillgångsvärde (tillgångar minus skulder) relativt ränteförändringar."],
+            ["Dollar Gap", "Räntegap i belopp", "ALM", "Absolut beloppsmässig skillnad mellan räntekänsliga tillgångar och skulder inom ett visst tidsintervall."],
+            ["Cumulative Gap", "Ackumulerat gap", "ALM", "Summan av alla ränteomsättningsgap från dag ett upp till en viss löptidspunkt."],
+            ["Marginal Cost of Funds", "Marginell finansieringskostnad", "ALM", "Kostnaden för att ta upp en ny krona i finansiering på dagens marknadsvillkor."],
+            ["Average Cost of Funds", "Genomsnittlig finansieringskostnad", "ALM", "Historiskt viktad räntekostnad för bankens befintliga stock av skulder och inlåning."],
+            ["Funding Plan", "Finansieringsplan", "ALM", "Flerårig plan för hur banken ska finansiera sin balansräkning och möta förfallande obligationer och regulatoriska krav."],
+            ["Rollover Risk", "Refinansieringsrisk", "ALM", "Risken att banken inte kan förnya förfallande upplåning eller måste göra det till en betydligt högre ränta."],
+            ["Concentration Risk (Funding)", "Finansieringskoncentration", "ALM", "Risken att vara alltför beroende av ett litet antal motparter, marknader eller finansieringsinstrument."],
+            ["Diversified Funding Mix", "Diversifierad finansiering", "ALM", "Bred spridning av upplåningskällor över valutor, löptider, investerartyper och instrument."],
+            ["Transfer Price Curve", "Internräntekurva", "ALM", "Den kurva av räntor över olika löptider som Treasury använder för att prissätta affärsenheternas likviditet."],
+            ["Liquidity Charge", "Likviditetsavgift", "ALM", "En intern FTP-komponent som tar betalt för att binda långfristig likviditet i tillgångar."],
+            ["Liquidity Credit", "Likviditetsgottgörelse", "ALM", "En intern FTP-ersättning som affärsenheter får när de drar in stabil inlåning till banken."],
+            ["Balance Sheet Simulation", "Balansräkningssimulering", "ALM", "Dynamisk modellering av hur balansräkningen, räntenettot och kapitalet utvecklas under olika makroscenarier."],
+            ["Static Balance Sheet", "Statisk balansräkning", "ALM", "Antagandet i riskmätning att inga nya affärer ersätter de tillgångar och skulder som förfaller."],
+            ["Dynamic Balance Sheet", "Dynamisk balansräkning", "ALM", "Antagandet att förfallande volymer ersätts av nyutlåning och nyinlåning enligt affärsplan och tillväxtprognoser."],
+            ["Run-Off Balance Sheet", "Avvecklingsbalansräkning", "ALM", "Balansräkningsperspektiv där nuvarande kassaflöden får löpa ut helt utan nyproduktion."],
+
+            // --- 2. IRRBB (50) ---
+            ["IRRBB", "Interest Rate Risk in the Banking Book", "IRRBB", "Risken för att förändringar i marknadsräntor påverkar bankens räntenetto (NII) eller ekonomiska värde (EVE) i bankboken."],
+            ["NII", "Net Interest Income", "IRRBB", "Skillnaden mellan ränteintäkter och räntekostnader; ett resultatmått på kort sikt (vanligtvis 1–3 år)."],
+            ["EVE", "Economic Value of Equity", "IRRBB", "Nuvärdet av alla framtida kassaflöden från tillgångar minus skulder (exklusive eget kapital); ett långsiktigt värdemått."],
+            ["NMD", "Non-Maturing Deposits", "IRRBB", "Inlåning utan avtalad förfallodag (t.ex. transaktions- och sparkonton) där löptiden och räntekänsligheten måste modelleras."],
+            ["Core Deposits", "Kärninlåning", "IRRBB", "Den stabila andel av NMD som förväntas ligga kvar i banken under lång tid och har låg räntekänslighet."],
+            ["Non-Core Deposits", "Icke-kärninlåning", "IRRBB", "Den volatila eller priskänsliga andel av NMD som snabbt kan flyttas ut ur banken eller omprissättas vid ränteändringar."],
+            ["SOT", "Supervisory Outlier Test", "IRRBB", "Tillsynstester definierade av EBA för att identifiera banker vars EVE eller NII faller för mycket vid standardiserade räntechocker."],
+            ["SOT EVE", "Supervisory Outlier Test - EVE", "IRRBB", "Tillsynstest där bankens EVE inte får falla med mer än 15% av primärkapitalet (Tier 1) i något av de 6 räntescenarierna."],
+            ["SOT NII", "Supervisory Outlier Test - NII", "IRRBB", "Tillsynstest som mäter en stor nedgång i räntenettot (1 års horisont) vid parallella räntechocker relativt Tier 1-kapital."],
+            ["Gap Risk", "Gaprisk", "IRRBB", "Risken från skillnader i ränteomsättningstidpunkt mellan räntebärande tillgångar, skulder och derivat."],
+            ["Basis Risk", "Basisrisk", "IRRBB", "Risken att olika referensräntor (t.ex. STIBOR vs. swapränta) eller löptider rör sig olika mycket trots liknande bindningstid."],
+            ["Option Risk", "Optionsrisk", "IRRBB", "Risken från explicita (räntegolv/tak) eller implicita/beteendebaserade optioner (t.ex. förtida lösen av bolån)."],
+            ["CPR", "Constant Prepayment Rate", "IRRBB", "Modellerat antagande för hur stor andel av exempelvis bolån som löses i förtid per år."],
+            ["TDRR", "Term Deposit Redemption Rate", "IRRBB", "Andelen fasträntekonton (bunden inlåning) som tas ut i förtid av kunden innan förfallodagen."],
+            ["Pass-Through Rate", "Genomslagsgrad (Beta)", "IRRBB", "Hur stor andel av en marknadsränteförändring som banken för vidare till kundernas in- eller utlåningsräntor."],
+            ["Repricing Date", "Ränteomsättningsdag", "IRRBB", "Det datum då räntan på en tillgång eller skuld nästa gång justeras eller förfaller."],
+            ["Parallel Shock", "Parallell räntechock", "IRRBB", "Ett stresscenario där hela räntekurvan skiftas uppåt eller nedåt med lika många punkter på alla löptider."],
+            ["Parallel Up", "Parallell räntechock uppåt", "IRRBB", "Standardiserat EBA-scenario där hela avkastningskurvan höjs parallellt över alla löptider."],
+            ["Parallel Down", "Parallell räntechock nedåt", "IRRBB", "Standardiserat EBA-scenario där hela avkastningskurvan sänks parallellt (med hänsyn till räntegolv)."],
+            ["Steepener", "Brantare räntekurva", "IRRBB", "Räntescenario där korta räntor faller och långa räntor stiger."],
+            ["Flattener", "Flackare räntekurva", "IRRBB", "Räntescenario där korta räntor stiger och långa räntor faller."],
+            ["Short Rate Up", "Kort ränta upp", "IRRBB", "Standardiserat EBA-scenario där de korta räntorna stiger kraftigt medan effekten avtar längs kurvan."],
+            ["Short Rate Down", "Kort ränta ner", "IRRBB", "Standardiserat EBA-scenario där de korta räntorna faller kraftigt medan långa räntor knappt påverkas."],
+            ["Pipeline Risk", "Pipeline-risk", "IRRBB", "Risken att räntan ändras mellan det att banken lämnat ett lånelöfte/bindande offert och att lånet faktiskt betalas ut."],
+            ["Automatic Option", "Automatisk ränteoption", "IRRBB", "Avtalad option (t.ex. räntetak/cap eller räntegolv/floor) som alltid utlöses när marknadsräntan passerar lösenpriset."],
+            ["Behavioral Option", "Beteendeoption", "IRRBB", "Implicit option där kundens val att t.ex. lösa ett lån i förtid beror på räntenivå och individuella faktorer."],
+            ["Replication Portfolio", "Replikationsportfölj", "IRRBB", "Portfölj av hypotetiska obligationer/swappar som används för att efterlikna NMD:s kassaflöden och räntekänslighet."],
+            ["Stable Deposits", "Stabila insättningar", "IRRBB", "Del av NMD som statistiskt sett förväntas ligga kvar under lång tid med låg sannolikhet för uttag."],
+            ["Rate Sensitive NMD", "Räntekänslig NMD", "IRRBB", "Andel av inlåning utan löptid vars ränta banken snabbt justerar när styrräntan ändras."],
+            ["Rate Insensitive NMD", "Ränteokänslig NMD", "IRRBB", "Del av NMD (t.ex. lönekonton) som sällan omprissätts vid förändringar i marknadsräntan."],
+            ["Deposit Beta", "Inlåningsbeta", "IRRBB", "Koefficient mellan 0 och 1 som mäter hur mycket bankens inlåningsränta rör sig när marknadsräntan rör sig 1%."],
+            ["NMD Maturity Cap", "Löptidstak för NMD", "IRRBB", "Regulatorisk begränsning i EBA:s riktlinjer för hur lång genomsnittlig repricing-löptid banken får anta för kärninlåning (t.ex. 5 år)."],
+            ["Transactor Deposit", "Transaktionskonto", "IRRBB", "Konto som främst används för dagliga betalningar och löpande kassaflöden, ofta med låg räntekänslighet."],
+            ["Non-Transactor Deposit", "Spar-/placeringskonto", "IRRBB", "Konto som hålls för avkastning/sparande snarare än betalningar; tenderar att vara mer priskänsligt."],
+            ["Commercial Margin", "Kommersiell marginal", "IRRBB", "Den del av kundräntan som utgör bankens påslag över internräntan (FTP) för kreditrisk och vinst."],
+            ["Risk-Free Curve", "Riskfri räntekurva", "IRRBB", "Referenskurva (t.ex. OIS/swapkurva) som används för att diskontera kassaflöden i EVE-beräkningar."],
+            ["Discounting", "Diskontering", "IRRBB", "Omräkning av framtida kassaflöden till dagens nuvärde med hjälp av en diskonteringsfaktor."],
+            ["Time Buckets", "Tidsband", "IRRBB", "Fördefinierade löptidsintervall (t.ex. 19 st i EBA:s standardmetod) där kassaflöden placeras för IRRBB-mätning."],
+            ["Slotting", "Tidsbandsklassificering", "IRRBB", "Metod för att fördela tillgångars och skulders kassaflöden in i olika löptidsband."],
+            ["EVE Delta", "ΔEVE", "IRRBB", "Förändringen i Economic Value of Equity mellan basscenariot och ett stressat räntescenario."],
+            ["NII Delta", "ΔNII", "IRRBB", "Förändringen i Net Interest Income under en 12-månadershorisont vid en given räntechock."],
+            ["IRRBB SA", "IRRBB Standardized Approach", "IRRBB", "EBA:s standardiserade metod för att beräkna EVE- och NII-känslighet om tillsynen bedömer bankens interna modeller som otillräckliga."],
+            ["IRRBB S-SA", "Simplified Standardized Approach", "IRRBB", "Förenklad version av EBA:s standardmetod anpassad för små och icke-komplexa institut (SNCI)."],
+            ["Post-Shock Floor", "Räntegolv efter chock", "IRRBB", "Regulatoriskt golv (t.ex. -100 bps vid kort löptid stigande till 0% vid 50 år) som förhindrar orealistiskt negativa räntor i nedåtchocker."],
+            ["Embedded Floor", "Inbäddat räntegolv", "IRRBB", "Avtalsvillkor som säger att kundens ränta (t.ex. 0% på sparkonto) inte kan bli negativ trots negativa marknadsräntor."],
+            ["Interest Rate Cap", "Räntetak", "IRRBB", "Option eller lånevillkor som sätter en övre gräns för hur hög ränta låntagaren behöver betala."],
+            ["Interest Rate Collar", "Räntekorridor", "IRRBB", "Kombination av ett köpt räntetak och ett sålt räntegolv för att begränsa ränterörelser inom ett intervall."],
+            ["Prepayment Penalty", "Ränteskillnadsersättning", "IRRBB", "Avgift som en låntagare betalar om ett fasträntelån löses i förtid för att kompensera banken för förlorad ränta."],
+            ["Conditional Prepayment", "Villkorad förtida lösen", "IRRBB", "Förtida amortering/lösen som drivs av marknadsräntans fall i relation till kundens nuvarande bundna ränta."],
+            ["Unconditional Prepayment", "Ovillkorad förtida lösen", "IRRBB", "Förtida lösen som sker oberoende av räntenivån, exempelvis vid bostadsbyte eller skilsmässa."],
+
+            // --- 3. CSRBB (40) ---
+            ["CSRBB", "Credit Spread Risk in the Banking Book", "CSRBB", "Risken för att förändringar i marknadens kreditspreadar (oavsett emittentens egna kreditrisk) påverkar värdet eller intjäningen i bankboken."],
+            ["Credit Spread", "Kreditspread", "CSRBB", "Ränteskillnaden mellan en obligation med kreditrisk och en riskfri referensränta med motsvarande löptid."],
+            ["Idiosyncratic Risk", "Idiosynkratisk risk", "CSRBB", "Risk specifik för en enskild emittent/motpart; i CSRBB särskiljs denna från den breda marknadens kreditspreadrisk."],
+            ["Market Credit Spread", "Marknadskreditspread", "CSRBB", "Den generella riskpremie som marknaden kräver för en viss rating, sektor eller tillgångsklass."],
+            ["Market Liquidity Spread", "Marknadslikviditetsspread", "CSRBB", "Den del av spreaden som kompenserar investeraren för svårigheten att snabbt sälja instrumentet utan prisfall."],
+            ["CS01", "Credit Spread 01", "CSRBB", "Priskänsligheten (värdeförändringen) i en portfölj vid en 1 baspunkts (0,01%) förändring i kreditspreaden."],
+            ["FVOCI", "Fair Value Through OCI", "CSRBB", "Redovisningskategori där värdeförändringar (t.ex. från kreditspreadar) redovisas i övrigt totalresultat i eget kapital."],
+            ["FVTPL", "Fair Value Through Profit or Loss", "CSRBB", "Redovisningskategori där värdeförändringar slår direkt mot resultaträkningen."],
+            ["Amortized Cost", "Upplupet anskaffningsvärde", "CSRBB", "Redovisningsvärdering där spreadförändringar inte påverkar bokfört värde löpande, men kan påverka ekonomiskt värde vid omprissättning."],
+            ["Spread Duration", "Spreadduration", "CSRBB", "Ett mått på hur känsligt ett instruments nuvärde är för förändringar i kreditspreaden."],
+            ["OAS", "Option-Adjusted Spread", "CSRBB", "Kreditspread justerad för värdet av inbäddade optioner i en obligation (t.ex. konvertibler eller callable bonds)."],
+            ["Z-Spread", "Zero-Volatility Spread", "CSRBB", "Konstant spread som måste läggas till varje punkt på den riskfria nollkupongskurvan för att matcha en obligations marknadspris."],
+            ["Asset Swap Spread", "ASW-spread", "CSRBB", "Skillnaden mellan en fast obligations kupong (omvandlad till rörlig via swap) och en referensränta som STIBOR/EURIBOR."],
+            ["I-Spread", "Interpolated Spread", "CSRBB", "Skillnaden mellan en obligations yield och den interpolerade swapräntan för exakt samma löptid."],
+            ["G-Spread", "Government Spread", "CSRBB", "Skillnaden mellan en företagsobligations avkastning och en statsobligation med motsvarande löptid."],
+            ["Spread Widening", "Spreadvidgning", "CSRBB", "När kreditspreadarna ökar (t.ex. vid marknadsoro), vilket leder till fallande obligationspriser."],
+            ["Spread Tightening", "Spreadkrympning", "CSRBB", "När kreditspreadarna minskar, vilket ger värdeökningar på befintliga kreditobligationer."],
+            ["Spread Curve", "Spreadkurva", "CSRBB", "Grafisk kurva som visar hur kreditspreaden varierar över olika löptider för en viss rating eller sektor."],
+            ["Spread Curve Steepening", "Brantare spreadkurva", "CSRBB", "När långa kreditspreadar ökar mer än korta kreditspreadar."],
+            ["Spread Volatility", "Spreadvolatilitet", "CSRBB", "Mått på hur kraftigt marknadens kreditspreadar svänger över tiden."],
+            ["CSRBB Perimeter", "CSRBB-perimeter", "CSRBB", "Avgränsningen av vilka tillgångar och skulder i bankboken som ska inkluderas i bankens CSRBB-mätning."],
+            ["CSRBB EVE", "Ekonomiskt värde-mått (CSRBB)", "CSRBB", "Mäter hur förändringar i kreditspreadar påverkar nuvärdet av bankbokens tillgångar och skulder."],
+            ["CSRBB Earnings", "Resultatmått (CSRBB)", "CSRBB", "Mäter hur förändringar i kreditspreadar påverkar bankens resultaträkning och OCI under en given horisont."],
+            ["Own Credit Risk", "Egen kreditrisk", "CSRBB", "Risken för att bankens egen kreditvärdighet ändras; undantas normalt från CSRBB för egna skulder."],
+            ["Default-Free Spread", "Fallissemangsfri spread", "CSRBB", "Den del av kreditspreaden som speglar riskaptit och likviditet snarare än faktisk sannolikhet för fallissemang."],
+            ["Bond-CDS Basis", "Obligation–CDS-basis", "CSRBB", "Skillnaden mellan en obligations kreditspread och priset på en Credit Default Swap (CDS) för samma emittent."],
+            ["Sector Spread", "Sektorspread", "CSRBB", "Genomsnittlig kreditspread för en specifik bransch (t.ex. fastigheter, bank eller industri)."],
+            ["Rating Migration", "Ratingmigrering", "CSRBB", "Förändring av en emittents kreditbetyg (t.ex. från A till BBB), vilket påverkar spreadnivån."],
+            ["Fallen Angel", "Fallen Angel", "CSRBB", "En obligation som nedgraderas från Investment Grade (BBB-) till High Yield (BB+), ofta med kraftig spreadvidgning."],
+            ["Rising Star", "Rising Star", "CSRBB", "En obligation som uppgraderas från High Yield till Investment Grade."],
+            ["IG Spread", "Investment Grade-spread", "CSRBB", "Kreditspread för obligationer med hög kreditvärdighet (betyg AAA till BBB-)."],
+            ["HY Spread", "High Yield-spread", "CSRBB", "Kreditspread för högavkastande obligationer med lägre kreditvärdighet (betyg BB+ och lägre)."],
+            ["Covered Bond Spread", "Säkerställd obligationsspread", "CSRBB", "Kreditspreaden för säkerställda obligationer (t.ex. svenska bostadsobligationer) mot swapkurvan."],
+            ["Sovereign Spread", "Statsobligationsspread", "CSRBB", "Skillnaden i ränta mellan ett lands statsobligation och en referensstat (t.ex. Tyskland i euroområdet)."],
+            ["Swap Spread", "Swapspread", "CSRBB", "Skillnaden mellan en ränteswapränta och en statsobligationsränta med samma löptid."],
+            ["Spread Shock", "Spreadchock", "CSRBB", "Stresscenario där kreditspreadarna vidgas kraftigt (t.ex. +100 bps) för att testa kapital- och buffertpåverkan."],
+            ["OCI Reserve", "OCI-reserv", "CSRBB", "Den del av eget kapital som ackumulerar orealiserade vinster och förluster från FVOCI-värderade obligationer."],
+            ["Fair Value Accounting", "Verkligt värde-redovisning", "CSRBB", "Redovisningsprincip där tillgångar värderas till aktuellt marknadspris istället för historiskt anskaffningsvärde."],
+            ["Spread Carry", "Spreadavkastning", "CSRBB", "Den extra löpande ränteintäkt en investerare tjänar genom att hålla en obligation med kreditspread över riskfri ränta."],
+            ["Roll-Down (Spread)", "Roll-down-effekt", "CSRBB", "Kursvinst som uppstår när en obligation med brant spreadkurva närmar sig förfall och värderas till lägre spread."],
+
+            // --- 4. LIKVIDITET & FINANSIERING (55) ---
+            ["LCR", "Liquidity Coverage Ratio", "Likviditet", "Kortsiktigt likviditetsmått: krav på att HQLA ska täcka nettoutflöden under 30 dagars stress (minst 100%)."],
+            ["NSFR", "Net Stable Funding Ratio", "Likviditet", "Strukturellt likviditetsmått som säkerställer stabil finansiering på 1 års sikt (ASF / RSF >= 100%)."],
+            ["HQLA", "High-Quality Liquid Assets", "Likviditet", "Likvida tillgångar av hög kvalitet (Level 1, 2A, 2B) som enkelt kan omsättas i kontanter under stress."],
+            ["Level 1 HQLA", "Nivå 1-tillgångar", "Likviditet", "De mest likvida tillgångarna (centralbanksreserver, statsobligationer med 0% riskvikt) utan haircut i LCR."],
+            ["Level 2A HQLA", "Nivå 2A-tillgångar", "Likviditet", "Högkvalitativa säkerställda obligationer och företagsobligationer (AA- eller högre) med 15% haircut."],
+            ["Level 2B HQLA", "Nivå 2B-tillgångar", "Likviditet", "Tillgångar som vissa RMBS, företagsobligationer (A+ till BBB-) och likvida aktier med 25–50% haircut."],
+            ["ASF", "Available Stable Funding", "Likviditet", "Täljaren i NSFR; viktad summa av bankens eget kapital och skulder som anses stabila på 1 års sikt."],
+            ["RSF", "Required Stable Funding", "Likviditet", "Nämnaren i NSFR; viktad summa av bankens tillgångar och åtaganden som kräver stabil finansiering."],
+            ["Haircut", "Värderingsavdrag", "Likviditet", "Procentuellt avdrag som görs på marknadsvärdet av säkerheter eller HQLA för att spegla prisfallsrisk vid försäljning."],
+            ["Asset Encumbrance", "Intecknade tillgångar", "Likviditet", "Andel av bankens tillgångar som är pantsatta som säkerhet (t.ex. för säkerställda obligationer eller repor)."],
+            ["Covered Bond", "Säkerställd obligation", "Likviditet", "Obligation utgiven av bank med en särskild säkerhetsmassa (cover pool) av exempelvis bolån som skydd för investeraren."],
+            ["Cover Pool", "Säkerhetsmassa", "Likviditet", "Den avskilda portfölj av bolån eller offentliga lån som ligger som säkerhet för utgivna säkerställda obligationer."],
+            ["OC", "Over-Collateralization", "Likviditet", "Översäkerställning: hur mycket värdet på säkerhetsmassan (cover pool) överstiger värdet på de utgivna obligationerna."],
+            ["Repo", "Repurchase Agreement", "Likviditet", "Återköpsavtal där en part säljer ett värdepapper och samtidigt förbinder sig att köpa tillbaka det till ett bestämt pris."],
+            ["Reverse Repo", "Omvänd repo", "Likviditet", "Transaktion där banken lånar ut kontanter mot säkerhet i värdepapper med avtal om framtida försäljning."],
+            ["Tri-Party Repo", "Trepartsrepo", "Likviditet", "Repo där en tredje part (t.ex. Euroclear) sköter säkerhetshantering, värdering och dagliga marginalsamtal."],
+            ["Survival Horizon", "Överlevnadshorisont", "Likviditet", "Hur många dagar eller månader banken kan fortsätta sin verksamhet under ett definierat stresscenario innan likviditeten tar slut."],
+            ["CFP", "Contingency Funding Plan", "Likviditet", "Beredskapsplan med tydliga triggers, roller och åtgärder för att hantera en akut likviditetskris."],
+            ["ILAAP", "Internal Liquidity Adequacy Assessment Process", "Likviditet", "Bankens interna process för att identifiera, mäta och hantera sin likviditetsrisk och säkerställa tillräckliga buffertar."],
+            ["Intraday Liquidity", "Intradagslikviditet", "Likviditet", "Bankens förmåga att möta sina betalningsförpliktelser i realtid under själva handelsdagen."],
+            ["EWI", "Early Warning Indicators", "Likviditet", "Tidiga varningssignaler (t.ex. stigande finansieringsspreadar eller minskad inlåning) som fångar upp begynnande likviditetsstress."],
+            ["Trapped Liquidity", "Inlåst likviditet", "Likviditet", "Överskottslikviditet i ett dotterbolag eller en valuta som inte fritt kan föras över till moderbolaget på grund av lokala regler."],
+            ["CBC", "Counterbalancing Capacity", "Likviditet", "Bankens samlade lager av obelånade likvida tillgångar som kan generera kontanter under ett stresscenario."],
+            ["Net Cash Outflow", "Nettoutflöde av likviditet", "Likviditet", "Totala förväntade likviditetsutflöden minus inflöden (max 75% av utflöden) under LCR:s 30-dagarsstress."],
+            ["Inflow Cap", "Inflödestak (LCR)", "Likviditet", "Regel som begränsar att likviditetsinflöden i LCR får räkna bort mer än 75% av de totala utflödena."],
+            ["Run-Off Rate", "Utflödesfaktor", "Likviditet", "Procentuellt antagande om hur stor del av inlåning eller upplåning som försvinner under en 30-dagars likviditetsstress."],
+            ["Operational Deposits", "Operativa insättningar", "Likviditet", "Företagsinlåning kopplad till clearing-, depå- eller betalningstjänster som får lägre utflödesfaktor i LCR (25%)."],
+            ["Non-Operational Deposits", "Icke-operativa insättningar", "Likviditet", "Institutions- eller företagsinlåning för placeringsändamål med högre utflödesfaktor i LCR (40–100%)."],
+            ["DGS", "Deposit Guarantee Scheme", "Likviditet", "Insättningsgaranti (t.ex. Riksgäldens garanti upp till 1 050 000 kr i Sverige) som skyddar kunders konton."],
+            ["Committed Line", "Bindande kreditfacilitet", "Likviditet", "Avtalad kreditlimit som banken juridiskt måste betala ut om kunden begär det; kräver likviditetsreserv."],
+            ["Uncommitted Line", "Icke-bindande kreditfacilitet", "Likviditet", "Kreditlimit som banken när som helst kan dra tillbaka utan avtalsbrott."],
+            ["CD", "Certificate of Deposit", "Likviditet", "Kortfristigt penningmarknadspapper (ofta <1 år) som ges ut av banker för kort finansiering."],
+            ["CP", "Commercial Paper", "Likviditet", "Företagscertifikat – kortfristig osäkerställd upplåning på penningmarknaden."],
+            ["ECP", "Euro Commercial Paper", "Likviditet", "Kortfristigt certifikat utgivet på den internationella euromarknaden i olika valutor."],
+            ["MTN", "Medium Term Note", "Likviditet", "Löpande obligationsprogram (EMTN) som gör det möjligt för banker att snabbt ge ut skulder i olika löptider."],
+            ["Senior Preferred", "Senior Preferred-obligation", "Likviditet", "Icke-efterställd obligation med högre förmånsrätt än Senior Non-Preferred vid en bankkris."],
+            ["Senior Non-Preferred", "Senior Non-Preferred (SNP)", "Likviditet", "Skuldinstrument som bär förluster före vanliga seniora obligationer men efter Tier 2; används för att fylla MREL."],
+            ["Subordinated Debt", "Efterställd skuld", "Likviditet", "Lån som i händelse av konkurs har lägre prioritet än vanliga oprioriterade skulder."],
+            ["Interbank Market", "Interbankmarknaden", "Likviditet", "Marknaden där banker lånar ut och tar upp kortfristig likviditet från varandra."],
+            ["Standing Facility", "Stående facilitet", "Likviditet", "Centralbankens dagliga in- och utlåningsfaciliteter som bildar golv och tak för dagslåneräntan."],
+            ["Central Bank Eligibility", "Belåningsbarhet i centralbank", "Likviditet", "Krav som ett värdepapper måste uppfylla för att kunna pantsättas mot kontanter hos Riksbanken eller ECB."],
+            ["Collateral Swap", "Säkerhetsswap", "Likviditet", "Utbyte av mindre likvida tillgångar mot HQLA (mot en avgift) för att förbättra likviditetskvoter."],
+            ["Funding Concentration", "Finansieringskoncentration", "Likviditet", "Grad av beroende av ett fåtal stora motparter eller förfallodatum för upplåning."],
+            ["Maturity Ladder", "Löptidstrappa", "Likviditet", "Översikt av förväntade in- och utflöden fördelade per dag, vecka eller månad för att hitta likviditetshål."],
+            ["AMM", "Additional Liquidity Monitoring Metrics", "Likviditet", "EU-gemensam månadsrapportering av bl.a. finansieringskoncentration, prissättning och löptidstrappa."],
+            ["Idiosyncratic Stress", "Bank-specifik stress", "Likviditet", "Likviditetskris som endast drabbar den enskilda banken (t.ex. på grund av ryktesproblem)."],
+            ["Market-Wide Stress", "Marknadsbred stress", "Likviditet", "Systemkris där hela finansmarknaden fryser till och alla banker får svårt att finansiera sig."],
+            ["Combined Stress", "Kombinerad likviditetsstress", "Likviditet", "Stresscenario som kombinerar bank-specifika uttag med allmän marknadsstörning."],
+            ["Deposit Flight", "Uttagsanstormning (Bank Run)", "Likviditet", "Snabba och massiva uttag av insättningar orsakade av bristande förtroende för banken."],
+            ["Fire Sale", "Brandrea", "Likviditet", "Tvångsförsäljning av tillgångar under pressade marknadsförhållanden till kraftigt rabatterade priser."],
+            ["Liquidity Spiral", "Likviditetsspiral", "Likviditet", "Självförstärkande kris där prisfall leder till ökade säkerhetskrav (margin calls), vilket tvingar fram fler försäljningar."],
+            ["Term Out", "Förlänga löptider", "Likviditet", "Strategi att ersätta kortfristig upplåning med långfristiga obligationer för att förbättra NSFR."],
+            ["Monetization", "Likvidering (Monetisering)", "Likviditet", "Processen att omvandla HQLA eller andra tillgångar till tillgängliga kontanter genom försäljning eller repo."],
+            ["Unencumbered Assets", "Ointecknade tillgångar", "Likviditet", "Tillgångar som är helt fria från panträtter och kan användas för att säkra ny finansiering i kris."],
+            ["Liquidity Risk Appetite", "Likviditetsriskaptit", "Likviditet", "Styrelsens fastställda gränser för hur stor likviditetsrisk banken maximalt får ta (t.ex. minsta LCR och överlevnadshorisont)."],
+
+            // --- 5. EBA, CRR & REGELVERK (60) ---
+            ["EBA", "European Banking Authority", "EBA / Regelverk", "Den europeiska bankmyndigheten som tar fram riktlinjer, tekniska standarder (RTS/ITS) och harmoniserar bankregler inom EU."],
+            ["CRR", "Capital Requirements Regulation", "EBA / Regelverk", "EU-förordning som fastställer bindande regler för bankers kapitaltäckning, likviditet och bruttosoliditet."],
+            ["CRR III", "Capital Requirements Regulation III", "EBA / Regelverk", "Uppdaterad EU-förordning som inför Basel III/IV-reformerna inklusive kapitalgolv (output floor)."],
+            ["CRD", "Capital Requirements Directive", "EBA / Regelverk", "EU-direktiv som införlivas i nationell lag och reglerar bl.a. bolagsstyrning, buffertar och Pelare 2."],
+            ["CRD VI", "Capital Requirements Directive VI", "EBA / Regelverk", "Senaste bankdirektivet med skärpta regler för ESG-risker, tredjelandsfilialer och tillsyn."],
+            ["RTS", "Regulatory Technical Standards", "EBA / Regelverk", "Bindande tekniska standarder framtagna av EBA och antagna av EU-kommissionen som detaljreglerar CRR/CRD."],
+            ["ITS", "Implementing Technical Standards", "EBA / Regelverk", "Bindande genomförandestandarder från EBA, ofta kopplade till format och frekvens för myndighetsrapportering."],
+            ["SREP", "Supervisory Review and Evaluation Process", "EBA / Regelverk", "Tillsynsmyndighetens samlade utvärdering av bankens risker, styrning, ICAAP och ILAAP."],
+            ["COREP", "Common Reporting Framework", "EBA / Regelverk", "EU-gemensam standardiserad rapportering av kapitaltäckning, risker, likviditet (LCR/NSFR) och bruttosoliditet."],
+            ["FINREP", "Financial Reporting Framework", "EBA / Regelverk", "EU-gemensam finansiell rapportering av balans- och resultaträkning samt kreditkvalitet till tillsynsmyndigheter."],
+            ["IRRBB RTS", "EBA RTS on IRRBB SA", "EBA / Regelverk", "Regelverk som beskriver den standardiserade metoden (SA) och förenklade metoden (S-SA) för att beräkna IRRBB."],
+            ["EBA GL", "EBA Guidelines", "EBA / Regelverk", "Riktlinjer från EBA som banker och tillsynsmyndigheter förväntas följa enligt principen 'följ eller förklara'."],
+            ["Pillar 1", "Pelare 1", "EBA / Regelverk", "Minimikapitalkrav för kredit-, marknads- och operativ risk enligt lagstadgade metoder."],
+            ["Pillar 2", "Pelare 2", "EBA / Regelverk", "Bankens interna bedömning (ICAAP/ILAAP) samt tillsynsmyndighetens individuella kapital- och likviditetspåslag (P2R/P2G)."],
+            ["Pillar 3", "Pelare 3", "EBA / Regelverk", "Krav på offentliggörande av information om risker, kapitaltäckning, likviditet och ersättningar till marknaden."],
+            ["Output Floor", "Kapitalgolv (CRR III)", "EBA / Regelverk", "Regel som begränsar hur låga riskvägda tillgångar en bank med interna modeller får ha jämfört med schablonmetoden (72,5% fullt infasad)."],
+            ["FI", "Finansinspektionen (SFSA)", "EBA / Regelverk", "Den svenska tillsynsmyndigheten för banker och finansmarknaden."],
+            ["Basel III", "Basel III-ramverket", "EBA / Regelverk", "Globalt regelverk framtaget av Baselkommittén efter finanskrisen 2008 för starkare kapital och likviditet."],
+            ["Basel IV", "Basel III slutliga reformer", "EBA / Regelverk", "Populärbenämning på slutförandet av Basel III som inför output floor och stramare schablonmetoder."],
+            ["BCBS", "Basel Committee on Banking Supervision", "EBA / Regelverk", "Internationell kommitté av centralbanker och tillsynsmyndigheter som sätter globala bankstandarder."],
+            ["BRRD", "Bank Recovery and Resolution Directive", "EBA / Regelverk", "EU-direktiv för återhämtning och resolution av banker i kris utan att skattebetalare ska behöva bära förlusterna."],
+            ["SRB", "Single Resolution Board", "EBA / Regelverk", "EU:s gemensamma resolutionsmyndighet för stora banker inom bankunionen."],
+            ["ECB / SSM", "Single Supervisory Mechanism", "EBA / Regelverk", "Den gemensamma tillsynsmekanismen där ECB utövar direkt tillsyn över stora banker i euroområdet."],
+            ["ESRB", "European Systemic Risk Board", "EBA / Regelverk", "Europeiska systemrisknämnden som övervakar makrotillsynsrisker i EU:s finansiella system."],
+            ["ESMA", "European Securities and Markets Authority", "EBA / Regelverk", "EU:s värdepappers- och marknadsmyndighet som övervakar handel, derivat och fonder."],
+            ["EIOPA", "European Insurance Authority", "EBA / Regelverk", "EU:s tillsynsmyndighet för försäkringsbolag och tjänstepensionsinstitut."],
+            ["DORA", "Digital Operational Resilience Act", "EBA / Regelverk", "EU-förordning som ställer hårda krav på digital operativ motståndskraft, cybersäkerhet och IT-tredjepartsrisk i finanssektorn."],
+            ["AML", "Anti-Money Laundering", "EBA / Regelverk", "Regelverk och åtgärder för att förhindra penningtvätt och finansiering av terrorism."],
+            ["CTF", "Counter-Terrorist Financing", "EBA / Regelverk", "Regelverk för att stoppa finansiering av terrorism via det finansiella systemet."],
+            ["KYC", "Know Your Customer", "EBA / Regelverk", "Kundkännedom: processen att identifiera och kontrollera kunder, deras verksamhet och pengars ursprung."],
+            ["CDD", "Customer Due Diligence", "EBA / Regelverk", "Grundläggande åtgärder för kundkännedom som banker måste göra innan en affärsrelation inleds."],
+            ["EDD", "Enhanced Due Diligence", "EBA / Regelverk", "Skärpt kundkännedom som krävs för högriskkunder som PEP eller kunder i högriskländer."],
+            ["PEP", "Politically Exposed Person", "EBA / Regelverk", "Person i politiskt utsatt ställning som medför förhöjd risk för korruption och penningtvätt."],
+            ["SAR / STR", "Suspicious Activity Report", "EBA / Regelverk", "Rapport om misstänkt penningtvätt eller bedrägeri som banken måste skicka till Finanspolisen."],
+            ["Sanctions Screening", "Sanktionsscreening", "EBA / Regelverk", "Automatisk kontroll av kunder och betalningar mot internationella sanktionslistor (EU, FN, OFAC)."],
+            ["GDPR", "General Data Protection Regulation", "EBA / Regelverk", "EU:s dataskyddsförordning som reglerar hur banker får samla in, lagra och behandla personuppgifter."],
+            ["MiFID II", "Markets in Financial Instruments Directive II", "EBA / Regelverk", "EU-direktiv för värdepappersmarknader som ökar transparens, investerarskydd och krav på bästa utförande."],
+            ["MiFIR", "Markets in Financial Instruments Regulation", "EBA / Regelverk", "EU-förordning kopplad till MiFID II som styr transaktionsrapportering och handelstransparens."],
+            ["EMIR", "European Market Infrastructure Regulation", "EBA / Regelverk", "EU-förordning som kräver clearing, rapportering och säkerhetsutbyte för OTC-derivat."],
+            ["SFDR", "Sustainable Finance Disclosure Regulation", "EBA / Regelverk", "EU-förordning om hållbarhetsrelaterade upplysningar för finansmarknadsaktörer och produkter."],
+            ["EU Taxonomy", "EU:s Taxonomiförordning", "EBA / Regelverk", "Klassificeringssystem som definierar vilka ekonomiska aktiviteter som räknas som miljömässigt hållbara."],
+            ["GAR", "Green Asset Ratio", "EBA / Regelverk", "Kvantitativt mått under Pelare 3 som visar andelen av bankens tillgångar som är förenliga med EU:s taxonomi."],
+            ["CSRD", "Corporate Sustainability Reporting Directive", "EBA / Regelverk", "EU-direktiv med utökade och standardiserade krav på hållbarhetsrapportering (ESRS)."],
+            ["PSD2", "Payment Services Directive 2", "EBA / Regelverk", "EU:s betaltjänstdirektiv som inför stark kundautentisering (SCA) och öppnar banker via API:er."],
+            ["PSD3", "Payment Services Directive 3", "EBA / Regelverk", "Kommande uppdatering av betaltjänstdirektivet med skärpt bedrägeriskydd och Open Finance."],
+            ["SCA", "Strong Customer Authentication", "EBA / Regelverk", "Krav på tvåfaktorsautentisering (t.ex. BankID) vid elektroniska betalningar."],
+            ["MAR", "Market Abuse Regulation", "EBA / Regelverk", "EU:s marknadsmissbruksförordning som förbjuder insiderhandel och marknadsmanipulation."],
+            ["BMR", "Benchmarks Regulation", "EBA / Regelverk", "EU-förordning som ställer krav på transparens och styrning av finansiella referensvärden som STIBOR/EURIBOR."],
+            ["SFTR", "Securities Financing Transactions Regulation", "EBA / Regelverk", "Förordning som kräver rapportering av värdepappersfinansieringstransaktioner som repor och värdepapperslån."],
+            ["SNCI", "Small and Non-Complex Institution", "EBA / Regelverk", "Klassificering för mindre, enkla banker som får lättnader i rapportering och enklare beräkningsmetoder."],
+            ["Single Rulebook", "Enhetliga regelverket", "EBA / Regelverk", "EU:s mål att ha identiska tillsyns- och kapitalregler för alla banker i hela unionen."],
+            ["Comply or Explain", "Följ eller förklara", "EBA / Regelverk", "Princip där nationella tillsynsmyndigheter antingen ska följa EBA:s riktlinjer eller formellt motivera varför inte."],
+            ["XBRL", "eXtensible Business Reporting Language", "EBA / Regelverk", "Standardiserat maskinläsbart filformat som används vid inlämning av COREP/FINREP till tillsynen."],
+            ["DPM", "Data Point Model", "EBA / Regelverk", "EBA:s datamodell som exakt definierar varje enskild siffra och cell i EU:s bankrapportering."],
+            ["Three Lines of Defense", "Tre försvarslinjer", "EBA / Regelverk", "Styrningsmodell: 1) Affärsenheter, 2) Risk & Compliance, 3) Internrevision."],
+            ["Compliance", "Regelefterlevnad", "EBA / Regelverk", "Andra linjens funktion som säkerställer att banken följer lagar, förordningar och interna regler."],
+            ["Internal Audit", "Internrevision", "EBA / Regelverk", "Tredje linjens oberoende funktion som granskar effektiviteten i styrning, riskhantering och internkontroll."],
+            ["Bail-in", "Skuldnedskrivning", "EBA / Regelverk", "Mekanism i BRRD där aktieägare och fordringsägare får sina fordringar nedskrivna/konverterade för att rädda en krisande bank."],
+            ["Recovery Plan", "Återhämtningsplan", "EBA / Regelverk", "Styrelsebeslutad plan med konkreta åtgärder för att återställa bankens kapital och likviditet vid allvarlig finansiell stress."],
+            ["Resolution College", "Resolutionskollegium", "EBA / Regelverk", "Samarbetsgrupp av nationella resolutionsmyndigheter för gränsöverskridande bankkoncerner."],
+
+            // --- 6. KAPITAL & RISKMÅTT (55) ---
+            ["ICAAP", "Internal Capital Adequacy Assessment Process", "Kapital & Risk", "Bankens interna process för att bedöma sitt totala kapitalbehov i förhållande till sin riskprofil."],
+            ["CET1", "Common Equity Tier 1", "Kapital & Risk", "Kärnprimärkapital – det mest förlustabsorberande kapitalet, främst aktiekapital och balanserade vinstmedel."],
+            ["AT1", "Additional Tier 1", "Kapital & Risk", "Övrigt primärkapital, t.ex. eviga efterställda obligationer som kan skrivas ned eller konverteras till aktier i kris."],
+            ["Tier 1", "Primärkapital", "Kapital & Risk", "Summan av kärnprimärkapital (CET1) och övrigt primärkapital (AT1); absorberar förluster under löpande drift."],
+            ["Tier 2", "Supplementärkapital", "Kapital & Risk", "Efterställda lån med lång löptid som absorberar förluster vid en eventuell avveckling/insolvens."],
+            ["Total Capital", "Total kapitalbas", "Kapital & Risk", "Summan av Tier 1 och Tier 2-kapital (regulatoriskt krav minst 8% av REA före buffertar)."],
+            ["RWA / REA", "Risk-Weighted Assets / Risk Exposure Amount", "Kapital & Risk", "Tillgångar viktade efter deras risknivå som ligger till grund för beräkning av kapitalkrav."],
+            ["Leverage Ratio", "Bruttosoliditetsgrad", "Kapital & Risk", "Icke-riskviktat kapitalmått: Primärkapital (Tier 1) delat med totala exponeringar (minst 3%)."],
+            ["MREL", "Minimum Requirement for Own Funds and Eligible Liabilities", "Kapital & Risk", "Krav på kapital och nedskrivningsbara skulder för att en bank ska kunna rekonstrueras utan skattebetalarnas pengar."],
+            ["TLAC", "Total Loss-Absorbing Capacity", "Kapital & Risk", "Global motsvarighet till MREL som gäller för världens systemviktiga banker (G-SIBs)."],
+            ["CCyB", "Countercyclical Capital Buffer", "Kapital & Risk", "Kontracyklisk kapitalbuffert som byggs upp i goda tider och kan sänkas av myndigheter i lågkonjunktur."],
+            ["CCoB", "Capital Conservation Buffer", "Kapital & Risk", "Kapitalkonserveringsbuffert på 2,5% av REA som alla banker måste hålla i CET1."],
+            ["SyRB", "Systemic Risk Buffer", "Kapital & Risk", "Systemriskbuffert som skyddar mot långsiktiga, icke-cykliska systemrisker."],
+            ["G-SIB", "Global Systemically Important Bank", "Kapital & Risk", "Globalt systemviktig bank som åläggs extra höga kapitalbuffertar och strängare tillsyn."],
+            ["O-SII", "Other Systemically Important Institution", "Kapital & Risk", "Nationellt eller regionalt systemviktig bank med särskilt buffertpåslag."],
+            ["CBR", "Combined Buffer Requirement", "Kapital & Risk", "Det kombinerade buffertkravet: summan av CCoB, CCyB, SyRB och systemviktighetsbuffertar."],
+            ["MDA", "Maximum Distributable Amount", "Kapital & Risk", "Begränsning av utdelningar, bonusar och AT1-kuponger som träder i kraft om banken bryter igenom sitt buffertkrav (CBR)."],
+            ["P2R", "Pillar 2 Requirement", "Kapital & Risk", "Bindande individuellt kapitalkrav från tillsynsmyndigheten utöver Pelare 1."],
+            ["P2G", "Pillar 2 Guidance", "Kapital & Risk", "Icke-bindande kapitalrekommendation från tillsynen för att säkerställa att banken klarar svåra stresstester."],
+            ["TSCR", "Total SREP Capital Requirement", "Kapital & Risk", "Summan av Pelare 1-krav (8%) och tillsynens bindande P2R-krav."],
+            ["OCR", "Overall Capital Requirement", "Kapital & Risk", "Summan av TSCR och det kombinerade buffertkravet (CBR)."],
+            ["VaR", "Value at Risk", "Kapital & Risk", "Statistiskt mått på den maximala förlust som inte bör överskridas under en given tidsperiod vid en viss konfidensnivå."],
+            ["ES", "Expected Shortfall", "Kapital & Risk", "Genomsnittlig förlust givet att förlusten överstiger VaR-nivån (fångar svansrisk bättre än VaR)."],
+            ["Stressed VaR", "Stressad VaR", "Kapital & Risk", "VaR beräknad med historiska marknadsdata från en period av allvarlig finansiell stress."],
+            ["DV01", "Dollar Value of 01", "Kapital & Risk", "Förändringen i marknadsvärde för ett instrument eller en portfölj när räntan ändras med 1 baspunkt (0,01%)."],
+            ["PVBP", "Present Value of a Basis Point", "Kapital & Risk", "Annat namn för DV01: nuvärdesförändringen vid en ränterörelse på 0,01%."],
+            ["RAROC", "Risk-Adjusted Return on Capital", "Kapital & Risk", "Lönsamhetsmått där riskjusterad vinst ställs i relation till det ekonomiska kapital som affären binder."],
+            ["ROE", "Return on Equity", "Kapital & Risk", "Avkastning på eget kapital: nettovinst delat med genomsnittligt eget kapital."],
+            ["ROA", "Return on Assets", "Kapital & Risk", "Avkastning på totala tillgångar: nettovinst delat med balansomslutning."],
+            ["RORWA", "Return on Risk-Weighted Assets", "Kapital & Risk", "Lönsamhetsmått: nettovinst delat med riskvägda tillgångar (REA)."],
+            ["Economic Capital", "Ekonomiskt kapital", "Kapital & Risk", "Bankens egen interna beräkning av hur mycket kapital som krävs för att täcka oväntade förluster på t.ex. 99,9% nivå."],
+            ["Model Risk", "Modellrisk", "Kapital & Risk", "Risken för förluster eller felaktiga beslut på grund av brister i utformningen, dataunderlaget eller användningen av finansiella modeller."],
+            ["PD", "Probability of Default", "Kapital & Risk", "Sannolikheten för att en låntagare hamnar i fallissemang (default) inom en viss tidsperiod (ofta 12 månader)."],
+            ["LGD", "Loss Given Default", "Kapital & Risk", "Andelen av exponeringen som banken faktiskt förlorar om låntagaren går i fallissemang (efter säkerheter)."],
+            ["EAD", "Exposure at Default", "Kapital & Risk", "Det förväntade utestående beloppet (inklusive utnyttjade limiter) vid tidpunkten för fallissemang."],
+            ["EL", "Expected Loss", "Kapital & Risk", "Förväntad kreditförlust, beräknad som PD × LGD × EAD."],
+            ["UL", "Unexpected Loss", "Kapital & Risk", "Oväntad kreditförlust över den förväntade nivån; det är denna risk bankens kapital ska täcka."],
+            ["CCF", "Credit Conversion Factor", "Kapital & Risk", "Omräkningsfaktor som anger hur stor del av ett outnyttjat kreditlöfte som förväntas dras före fallissemang."],
+            ["IRB", "Internal Ratings-Based Approach", "Kapital & Risk", "Metod där banker använder egna statistiska modeller för att beräkna riskvikter och kapitalkrav."],
+            ["F-IRB", "Foundation IRB", "Kapital & Risk", "Grundläggande IRB-metod där banken skattar PD själv men använder myndighetens schablonvärden för LGD och CCF."],
+            ["A-IRB", "Advanced IRB", "Kapital & Risk", "Avancerad IRB-metod där banken modellerar PD, LGD och CCF internt med tillsynens godkännande."],
+            ["SA-CR", "Standardized Approach (Credit)", "Kapital & Risk", "Schablonmetoden för kreditrisk där riskvikter bestäms av externa kreditbetyg eller fasta procentsatser."],
+            ["IFRS 9", "IFRS 9 Financial Instruments", "Kapital & Risk", "Redovisningsstandard för klassificering, värdering och framåtblickande kreditförlustreserveringar (ECL)."],
+            ["ECL", "Expected Credit Loss", "Kapital & Risk", "Framåtblickande reservering för förväntade kreditförluster under IFRS 9."],
+            ["Stage 1 (IFRS 9)", "Steg 1 (Friska lån)", "Kapital & Risk", "Lån utan väsentligt ökad kreditrisk; banken reserverar för 12 månaders förväntade kreditförluster."],
+            ["Stage 2 (IFRS 9)", "Steg 2 (Ökad risk)", "Kapital & Risk", "Lån med väsentlig ökning i kreditrisk (SICR); banken reserverar för förlust under lånets hela löptid."],
+            ["Stage 3 (IFRS 9)", "Steg 3 (Fallissemang)", "Kapital & Risk", "Kreditförsämrade lån (default/NPL); reservering för hela löptiden och ränteintäkt på nettovärde."],
+            ["SICR", "Significant Increase in Credit Risk", "Kapital & Risk", "Kriterier som triggar flytt av ett lån från IFRS 9 Steg 1 till Steg 2."],
+            ["TTC PD", "Through-the-Cycle PD", "Kapital & Risk", "Genomsnittlig sannolikhet för fallissemang över en hel konjunkturcykel; används i kapitaltäckning."],
+            ["PIT PD", "Point-in-Time PD", "Kapital & Risk", "Aktuell sannolikhet för fallissemang givet dagens konjunkturläge; används i IFRS 9."],
+            ["Downturn LGD", "Lågkonjunktur-LGD", "Kapital & Risk", "Skattad förlust vid fallissemang under en djup lågkonjunktur när säkerheter faller i värde."],
+            ["Risk Density", "Riskviktsdensitet", "Kapital & Risk", "Genomsnittlig riskvikt för bankens portfölj: totala REA delat med totala exponeringar."],
+            ["Capital Ratio", "Kapitaltäckningskvot", "Kapital & Risk", "Kapitalbasen (t.ex. CET1) delat med riskvägda tillgångar (REA)."],
+            ["Stress Testing", "Stresstestning", "Kapital & Risk", "Kvantitativ simulering av extrema men rimliga makroekonomiska kriser för att pröva bankens motståndskraft."],
+            ["Reverse Stress Test", "Omvänt stresstest", "Kapital & Risk", "Analys som utgår från ett misslyckande (t.ex. konkurs) och räknar bakåt för att hitta vilka scenarier som orsakar det."],
+
+            // --- 7. DERIVAT & MODELLERING (50) ---
+            ["IRS", "Interest Rate Swap", "Derivat & Modellering", "Ränteswap där två parter byter fast ränta mot rörlig ränta för att styra ränterisk."],
+            ["OIS", "Overnight Indexed Swap", "Derivat & Modellering", "Ränteswap knuten till en dagslåneränta (t.ex. €STR, SOFR, SWESTR); används ofta för diskontering."],
+            ["CCS", "Cross-Currency Swap", "Derivat & Modellering", "Valutaswap där parterna byter både räntebetalningar och nominellt belopp i två olika valutor."],
+            ["FX Forward", "Valutatermin", "Derivat & Modellering", "Avtal om att köpa eller sälja en valuta till en förutbestämd kurs på en framtida dag."],
+            ["FX Swap", "Valutaswap", "Derivat & Modellering", "Kombination av en avistaaffär och en motsatt valutatermin för likviditets- och valutahedging."],
+            ["FRA", "Forward Rate Agreement", "Derivat & Modellering", "Räntetermin som låser räntan för en framtida period utan att underliggande belopp byter händer."],
+            ["Swaption", "Swapoption", "Derivat & Modellering", "Option som ger innehavaren rätt men inte skyldighet att ingå en ränteswap på ett framtida datum."],
+            ["Caplet / Floorlet", "Enskild ränteoptionsperiod", "Derivat & Modellering", "En enskild delperiod i ett räntetak (Cap) eller räntegolv (Floor)."],
+            ["Fair Value Hedge", "Säkring av verkligt värde", "Derivat & Modellering", "Säkringsredovisning som motverkar resultatpåverkan från värdeförändringar i exempelvis fastförräntad utlåning."],
+            ["Cash Flow Hedge", "Kassaflödessäkring", "Derivat & Modellering", "Säkringsredovisning som jämnar ut volatilitet i framtida räntekassaflöden (t.ex. rörlig finansiering)."],
+            ["Macro Hedge", "Makrosäkring", "Derivat & Modellering", "Säkringsredovisning för en hel portfölj av ränterisker (t.ex. bolån och inlåning) istället för enskilda affärer."],
+            ["Hedge Effectiveness", "Säkringseffektivitet", "Derivat & Modellering", "Test av hur väl ett säkringsderivat faktiskt kompenserar värdeförändringen i den säkrade posten."],
+            ["IRT", "Internal Risk Transfer", "Derivat & Modellering", "Intern affär/derivat mellan affärsenheter och Treasury för att centralisera och hantera ränterisk."],
+            ["Convexity", "Konvexitet", "Derivat & Modellering", "Mått på krökningen i förhållandet mellan obligationspris och ränta (durationens förändring vid stora ränterörelser)."],
+            ["Macaulay Duration", "Macaulay-duration", "Derivat & Modellering", "Kassaflödesviktad genomsnittlig löptid för en obligation mätt i år."],
+            ["Modified Duration", "Modifierad duration", "Derivat & Modellering", "Priskänslighet: ungefärlig procentuell prisförändring på en obligation vid en 1%-enhets ränteförändring."],
+            ["Key Rate Duration", "Nyckelränteduration", "Derivat & Modellering", "Mäter en portföljs känslighet för ränteförändringar vid specifika löptidspunkter på räntekurvan (t.ex. 2, 5, 10 år)."],
+            ["Effective Duration", "Effektiv duration", "Derivat & Modellering", "Duration beräknad med hänsyn till inbäddade optioner där kassaflöden kan ändras när räntan ändras."],
+            ["Behavioral Maturity", "Beteendemässig löptid", "Derivat & Modellering", "Den förväntade verkliga löptiden baserad på kundbeteende (t.ex. NMD eller bolån) snarare än avtal."],
+            ["Backtesting", "Utfallstestning", "Derivat & Modellering", "Jämförelse mellan modellens prognostiserade risk/utfall och faktiska historiska utfall för att validera träffsäkerhet."],
+            ["Bootstrapping", "Bootstrapping", "Derivat & Modellering", "Matematisk metod för att härleda en nollkupongskurva (spot curve) steg för steg från marknadsinstrument."],
+            ["Cubic Spline", "Kubisk spline-interpolation", "Derivat & Modellering", "Kurvkonstruktionsmetod som skapar en mjuk och kontinuerlig räntekurva mellan observerade marknadspunkter."],
+            ["Forward Curve", "Terminskurva", "Derivat & Modellering", "Kurva som visar marknadens implicita förväntan på framtida korta räntor."],
+            ["Zero-Coupon Curve", "Nollkupongskurva", "Derivat & Modellering", "Avkastningskurva för teoretiska obligationer utan kuponger; grunden för all prissättning och diskontering."],
+            ["Monte Carlo Simulation", "Monte Carlo-simulering", "Derivat & Modellering", "Stokastisk metod som simulerar tusentals slumpmässiga marknadsscenarier för att värdera komplexa derivat och risker."],
+            ["Black-Scholes", "Black-Scholes-modellen", "Derivat & Modellering", "Klassisk matematisk formel för teoretisk prissättning av europeiska optioner."],
+            ["Black-76", "Black-76-modellen", "Derivat & Modellering", "Anpassad optionsmodell som används för att prissätta ränteoptioner, caps, floors och swaptions."],
+            ["Hull-White Model", "Hull-White-modellen", "Derivat & Modellering", "Enfaktors räntemodell med mean reversion som används för att simulera framtida räntekurvor."],
+            ["XVA", "X-Value Adjustments", "Derivat & Modellering", "Samlingsnamn för värdejusteringar av derivat (CVA, DVA, FVA, KVA, MVA) utöver det riskfria priset."],
+            ["CVA", "Credit Valuation Adjustment", "Derivat & Modellering", "Prisjustering för risken att motparten i ett derivat inte kan betala (motpartskreditrisk)."],
+            ["DVA", "Debit Valuation Adjustment", "Derivat & Modellering", "Prisjustering på ett derivat som speglar risken för att banken själv hamnar i fallissemang."],
+            ["FVA", "Funding Valuation Adjustment", "Derivat & Modellering", "Värdejustering som speglar kostnaden eller vinsten av att finansiera osäkrade derivatpositioner."],
+            ["KVA", "Capital Valuation Adjustment", "Derivat & Modellering", "Värdejustering för kostnaden att hålla regulatoriskt kapital mot ett derivat över dess löptid."],
+            ["MVA", "Margin Valuation Adjustment", "Derivat & Modellering", "Kostnaden för att finansiera den Initial Margin som måste ställas för clearade eller bilaterala derivat."],
+            ["ISDA", "ISDA Master Agreement", "Derivat & Modellering", "Internationellt standardramavtal för handel med OTC-derivat som möjliggör nettning vid konkurs."],
+            ["CSA", "Credit Support Annex", "Derivat & Modellering", "Bilaga till ISDA-avtal som reglerar daglig utväxling av säkerheter (collateral) för derivatpositioner."],
+            ["Variation Margin", "Variationsmarginal", "Derivat & Modellering", "Säkerhet som utväxlas dagligen för att täcka förändringar i ett derivats marknadsvärde."],
+            ["Initial Margin", "Initialmarginal", "Derivat & Modellering", "Extra säkerhetsbuffert som täcker potentiella framtida värdeförändringar om motparten går i konkurs."],
+            ["CCP", "Central Counterparty", "Derivat & Modellering", "Central motpart (t.ex. LCH, Nasdaq Clearing) som kliver in mellan köpare och säljare för att eliminera bilateral motpartsrisk."],
+            ["PFE", "Potential Future Exposure", "Derivat & Modellering", "Mått på den maximala förväntade motpartsexponeringen i ett derivat under dess framtida löptid."],
+            ["EE", "Expected Exposure", "Derivat & Modellering", "Det genomsnittliga positiva marknadsvärdet på ett derivat vid en given framtida tidpunkt."],
+            ["SA-CCR", "Standardized Approach for CCR", "Derivat & Modellering", "Regulatorisk standardmetod för att beräkna motpartskreditriskexponering (EAD) för derivat."],
+            ["Model Validation", "Modellvalidering", "Derivat & Modellering", "Oberoende granskning och testning av en modells teori, data, kod och antaganden."],
+            ["Sensitivity Analysis", "Känslighetsanalys", "Derivat & Modellering", "Test av hur mycket modellens resultat ändras när en enskild parameter eller input justeras."],
+            ["SWESTR", "Swedish krona Short Term Rate", "Derivat & Modellering", "Riksbankens transaktionsbaserade referensränta för den kortaste löptiden i svenska kronor."],
+            ["€STR", "Euro Short-Term Rate", "Derivat & Modellering", "ECB:s dagslåneränta som ersatt EONIA som riskfri referensränta i euro."],
+            ["SOFR", "Secured Overnight Financing Rate", "Derivat & Modellering", "Den amerikanska riskfria dagslåneräntan baserad på statsrepomarknaden."],
+            ["STIBOR", "Stockholm Interbank Offered Rate", "Derivat & Modellering", "Referensränta för interbanklån i SEK över olika löptider (t.ex. 3 månader)."],
+            ["EURIBOR", "Euro Interbank Offered Rate", "Derivat & Modellering", "Referensränta för interbanklån i euro över löptider från 1 vecka till 12 månader."],
+            ["IBOR Reform", "IBOR-reformen", "Derivat & Modellering", "Global övergång från traditionella interbankräntor (som LIBOR) till riskfria dagslåneräntor."],
+
+            // --- 8. KREDITRISK & UTLÅNING (50) ---
+            ["Underwriting", "Kreditprövning", "Kreditrisk", "Processen att utvärdera en låntagares återbetalningsförmåga, säkerheter och risk innan ett lån beviljas."],
+            ["Credit Covenant", "Kreditvillkor (Covenant)", "Kreditrisk", "Avtalsklausul som tvingar låntagaren att uppfylla vissa nyckeltal (t.ex. skuldsättningsgrad) under lånets löptid."],
+            ["LTV", "Loan-to-Value", "Kreditrisk", "Belåningsgrad: lånets storlek dividerat med marknadsvärdet på den underliggande säkerheten (t.ex. en bostad)."],
+            ["DTI", "Debt-to-Income", "Kreditrisk", "Skuldkvot: låntagarens totala skulder i förhållande till årsinkomst."],
+            ["DSCR", "Debt Service Coverage Ratio", "Kreditrisk", "Skuldtäckningsgrad: ett företags eller fastighets driftnetto delat med räntor och amorteringar."],
+            ["ICR", "Interest Coverage Ratio", "Kreditrisk", "Räntetäckningsgrad: rörelseresultat (EBIT/EBITDA) delat med räntekostnader."],
+            ["Collateral", "Säkerhet (Pant)", "Kreditrisk", "Tillgång som låntagaren pantsätter (t.ex. pantbrev i fastighet) för att minska bankens förlustrisk."],
+            ["Guarantee", "Borgen / Garanti", "Kreditrisk", "Åtagande från tredje part att betala lånet om den ursprungliga låntagaren inte kan fullgöra sina skyldigheter."],
+            ["Forbearance", "Anstånd / Lättnader", "Kreditrisk", "Eftergifter i lånevillkor (t.ex. amorteringsfrihet) som banken ger en låntagare i finansiella svårigheter."],
+            ["NPL", "Non-Performing Loan", "Kreditrisk", "Problemlån: lån där låntagaren är mer än 90 dagar försenad med betalning eller bedöms inte kunna betala (UTP)."],
+            ["NPE", "Non-Performing Exposure", "Kreditrisk", "Bredare begrepp än NPL som inkluderar lån, obligationer och garantiåtaganden som är nödlidande."],
+            ["UTP", "Unlikely to Pay", "Kreditrisk", "Bedömning att en kund sannolikt inte kommer att kunna betala sina skulder i sin helhet utan att banken tar säkerheter i anspråk."],
+            ["Default", "Fallissemang", "Kreditrisk", "När en låntagare är >90 dagar sen med betalning eller klassas som Unlikely to Pay enligt CRR."],
+            ["Past Due", "Förfallen betalning", "Kreditrisk", "När en avtalad ränte- eller amorteringsbetalning inte har kommit in på förfallodagen."],
+            ["Write-Off", "Konstaterad förlust / Avskrivning", "Kreditrisk", "Bortbokning av ett lån från balansräkningen när banken inte längre ser någon rimlig chans till återvinning."],
+            ["Recovery Rate", "Återvinningsgrad", "Kreditrisk", "Andelen av en fallerad fordran som banken lyckas få tillbaka via indrivning eller försäljning av säkerheter."],
+            ["Workout", "Kredithantering (Obestånd)", "Kreditrisk", "Specialavdelning i banken som hanterar problemlån och rekonstruktioner för att minimera förluster."],
+            ["Syndicated Loan", "Syndikerat lån", "Kreditrisk", "Stort företagslån som finansieras gemensamt av flera banker för att sprida kreditrisken."],
+            ["Revolving Credit Facility", "Rullande kreditfacilitet (RCF)", "Kreditrisk", "Flexibel kreditram där företaget kan låna, betala tillbaka och låna om efter behov."],
+            ["Term Loan", "Långfristigt lån", "Kreditrisk", "Företags- eller privatlån med fast löptid och bestämd amorteringsplan."],
+            ["Bridge Loan", "Överbryggningslån", "Kreditrisk", "Kortfristigt lån som täcker ett tillfälligt finansieringsbehov tills långfristig finansiering är på plats."],
+            ["Factoring", "Factoring", "Kreditrisk", "Finansieringsform där företag säljer eller belånar sina kundfakturor hos banken."],
+            ["Trade Finance", "Handelsfinansiering", "Kreditrisk", "Bankprodukter som underlättar och säkrar internationell handel mellan importörer och exportörer."],
+            ["Letter of Credit", "Remburs (L/C)", "Kreditrisk", "Bankgaranti som säkerställer att en säljare får betalt av köparens bank så snart överenskomna skeppningsdokument visas."],
+            ["Bank Guarantee", "Bankgaranti", "Kreditrisk", "Skuldförbindelse där banken garanterar en kunds ekonomiska åtagande mot en motpart."],
+            ["Concentration Risk (Credit)", "Kreditkoncentrationsrisk", "Kreditrisk", "Risken för stora förluster på grund av hög exponering mot en enskild kund, bransch eller region."],
+            ["Large Exposure", "Stor exponering", "Kreditrisk", "Enligt CRR varje exponering mot en kund/grupp som uppgår till 10% eller mer av bankens primärkapital."],
+            ["Single Name Cap", "Enskild kundgräns", "Kreditrisk", "Regel som begränsar att en bank får exponeras för mer än 25% av sitt Tier 1-kapital mot en enskild motpart."],
+            ["Connected Clients", "Grupp av kunder med inbördes anknytning", "Kreditrisk", "Kunder som är så ekonomiskt eller ägarmässigt sammanlänkade att de räknas som en enda riskexponering."],
+            ["Wrong-Way Risk", "Wrong-Way Risk", "Kreditrisk", "Risken att exponeringen mot en motpart ökar samtidigt som sannolikheten för att motparten ska gå i konkurs stiger."],
+            ["Credit Scoring", "Kreditpoängsättning", "Kreditrisk", "Statistisk metod för att bedöma kreditvärdighet hos privatpersoner och mindre företag."],
+            ["Internal Rating", "Intern rating", "Kreditrisk", "Bankens egen klassificering av ett företags kreditrisk på en skala (t.ex. 1–10) baserad på finansiella data."],
+            ["External Rating", "Extern rating", "Kreditrisk", "Kreditbetyg utfärdat av oberoende kreditvärderingsinstitut som S&P, Moody's eller Fitch."],
+            ["Amortization", "Amortering", "Kreditrisk", "Löpande återbetalning av lånebeloppet för att successivt minska kreditrisken."],
+            ["Bullet Loan", "Amorteringsfritt lån", "Kreditrisk", "Lån där hela kapitalbeloppet betalas tillbaka på slutdagen istället för löpande."],
+            ["Balloon Payment", "Slutbetalning (Ballong)", "Kreditrisk", "Större återbetalning av kvarvarande skuld vid lånets förfallodag."],
+            ["Senior Secured", "Säkerställd senior skuld", "Kreditrisk", "Lån med första förmånsrätt till företagets tillgångar och säkerheter."],
+            ["Mezzanine Debt", "Mezzaninskuld", "Kreditrisk", "Riskfylld efterställd finansiering mellan seniora lån och eget kapital."],
+            ["Second Lien", "Andrahandspant", "Kreditrisk", "Säkerställt lån som står bakom First Lien-långivare i anspråk på samma säkerhet."],
+            ["Negative Pledge", "Negativ pantförklaring", "Kreditrisk", "Låneklausul som förbjuder låntagaren att pantsätta sina tillgångar till andra långivare."],
+            ["Cross-Default", "Korsvis fallissemang", "Kreditrisk", "Klausul som gör att ett lån förfaller till betalning om kunden missköter ett annat lån hos någon bank."],
+            ["Credit Limit", "Kreditlimit", "Kreditrisk", "Högsta tillåtna exponering som banken beslutar att ta mot en specifik kund eller motpart."],
+            ["Margin Call", "Säkerhetskrav", "Kreditrisk", "Krav på att låntagaren/motparten skjuter till mer säkerheter när värdet på befintlig pant sjunker."],
+            ["Subrogation", "Inträdesrätt", "Kreditrisk", "Rätten för en garant eller försäkringsgivare att ta över bankens fordran mot kunden efter att ha betalat skulden."],
+            ["Credit Insurance", "Kreditförsäkring", "Kreditrisk", "Försäkring som skyddar mot förlust om en kund inte betalar sina fakturor eller lån."],
+            ["Securitization", "Värdepapperisering", "Kreditrisk", "Omvandling av illikvida lån (t.ex. bolån) till säljbara obligationer för att flytta kreditrisk eller frigöra kapital."],
+            ["SRT", "Significant Risk Transfer", "Kreditrisk", "Syntetisk eller äkta värdepapperisering där banken bevisar att väsentlig kreditrisk flyttats till investerare för att sänka REA."],
+            ["CLO", "Collateralized Loan Obligation", "Kreditrisk", "Värdepapperiserad portfölj av företagslån uppdelad i trancher med olika risk och avkastning."],
+            ["RMBS", "Residential Mortgage-Backed Security", "Kreditrisk", "Obligation med säkerhet i en pool av bostadslån."],
+            ["CMBS", "Commercial Mortgage-Backed Security", "Kreditrisk", "Obligation med säkerhet i lån till kommersiella fastigheter."],
+
+            // --- 9. MARKNADSRISK & HANDEL (45) ---
+            ["FRTB", "Fundamental Review of the Trading Book", "Marknadsrisk", "Basel III/IV:s omfattande reform av kapitalkraven för marknadsrisk i handelsboken."],
+            ["IMA", "Internal Models Approach", "Marknadsrisk", "Avancerad FRTB-metod där banken använder egna modeller (bl.a. Expected Shortfall) för marknadsriskkapital."],
+            ["SA-TB", "Standardized Approach (FRTB)", "Marknadsrisk", "Schablonmetod för marknadsrisk i handelsboken baserad på känsligheter (delta, vega, curvature)."],
+            ["FX Risk", "Valutarisk", "Marknadsrisk", "Risken för värdeförändringar i tillgångar, skulder eller kassaflöden när växelkurser rör sig."],
+            ["Equity Risk", "Aktiekursrisk", "Marknadsrisk", "Risken för förluster till följd av förändringar i aktiekurser eller aktieindex."],
+            ["Commodity Risk", "Råvarurisk", "Marknadsrisk", "Risken för förluster från prisrörelser på råvaror som energi, metaller eller jordbruksprodukter."],
+            ["Interest Rate Risk (TB)", "Generell ränterisk", "Marknadsrisk", "Risken för förluster i handelsbokens ränteinstrument när marknadsräntorna ändras."],
+            ["CSR (Trading)", "Kreditspreadrisk (Handelsbok)", "Marknadsrisk", "Risk för förluster i handelsbokens obligationer och CDS när marknadens kreditspreadar ändras."],
+            ["DRC", "Default Risk Charge", "Marknadsrisk", "Tilläggskapitalkrav i FRTB för risken att en emittent i handelsboken går i plötsligt fallissemang."],
+            ["RRAO", "Residual Risk Add-On", "Marknadsrisk", "Extra schablontillägg i FRTB för exotiska derivat och komplexa risker som inte fångas fullt av känslighetsmåtten."],
+            ["Delta", "Delta (Δ)", "Marknadsrisk", "Optionsgrek som mäter hur mycket optionens pris ändras när den underliggande tillgången rör sig med 1 enhet."],
+            ["Gamma", "Gamma (Γ)", "Marknadsrisk", "Optionsgrek som mäter hur snabbt Deltat ändras när den underliggande tillgången rör sig."],
+            ["Vega", "Vega (ν)", "Marknadsrisk", "Optionsgrek som mäter hur mycket optionens pris ändras när den implicita volatiliteten ändras med 1%."],
+            ["Theta", "Theta (Θ)", "Marknadsrisk", "Optionsgrek som mäter optionens tidsvärdesförlust per dag när förfallodagen närmar sig."],
+            ["Rho", "Rho (ρ)", "Marknadsrisk", "Optionsgrek som mäter optionens priskänslighet för förändringar i den riskfria räntan."],
+            ["Curvature Risk", "Krökningsrisk", "Marknadsrisk", "Marknadsriskmått i FRTB som fångar icke-linjära prisförändringar (motsvarande gamma) vid stora marknadsrörelser."],
+            ["Volatility Smile", "Volatilitetssmile", "Marknadsrisk", "Mönster där optioner långt in-the-money eller out-of-the-money har högre implicit volatilitet än at-the-money."],
+            ["Volatility Skew", "Volatilitetsskew", "Marknadsrisk", "Asymmetrisk volatilitetskurva där säljoptioner (skydd mot nedgång) ofta har högre volatilitet än köpoptioner."],
+            ["Implied Volatility", "Implicit volatilitet", "Marknadsrisk", "Marknadens förväntade framtida volatilitet som kan härledas baklänges ur aktuella optionspriser."],
+            ["Realized Volatility", "Historisk volatilitet", "Marknadsrisk", "Den faktiska uppmätta svängningen (standardavvikelsen) i ett instruments pris under en historisk period."],
+            ["Mark-to-Market", "Marknadsvärdering (MtM)", "Marknadsrisk", "Löpande värdering av finansiella instrument till aktuellt marknadspris."],
+            ["Mark-to-Model", "Modellvärdering", "Marknadsrisk", "Värdering av illikvida instrument med hjälp av teoretiska modeller när aktuella marknadspriser saknas."],
+            ["Bid-Ask Spread", "Köp–säljspread", "Marknadsrisk", "Skillnaden mellan högsta köpkurs och lägsta säljkurs i marknaden; ett mått på marknadslikviditet."],
+            ["Slippage", "Prisglidning (Slippage)", "Marknadsrisk", "Skillnaden mellan förväntat pris vid orderläggning och det faktiska pris där affären genomförs."],
+            ["Market Impact", "Marknadspåverkan", "Marknadsrisk", "Hur mycket bankens egen stora order pressar upp eller ner marknadspriset vid köp eller försäljning."],
+            ["Stop-Loss Limit", "Förlustgräns", "Marknadsrisk", "Intern risklimit som tvingar en handlare att stänga en position när förlusten når en förutbestämd nivå."],
+            ["VaR Limit", "VaR-limit", "Marknadsrisk", "Maximalt tillåten Value at Risk för ett tradingdesk eller en hel bank."],
+            ["P&L Attribution", "PLAT (FRTB)", "Marknadsrisk", "Regulatoriskt test som jämför riskmodellens hypotetiska resultat med tradingdeskets verkliga resultat."],
+            ["NMRF", "Non-Modellable Risk Factor", "Marknadsrisk", "Riskfaktor i FRTB med för få observerbara marknadspriser för att få modelleras i IMA; får extra kapitalpåslag."],
+            ["LH", "Liquidity Horizon", "Marknadsrisk", "Den tid (10–120 dagar i FRTB) det antas ta att avveckla eller säkra en riskfaktor under stress."],
+            ["Long Position", "Lång position", "Marknadsrisk", "Innehav där banken tjänar pengar om priset på den underliggande tillgången stiger."],
+            ["Short Position", "Kort position", "Marknadsrisk", "Blankad eller såld position där banken tjänar pengar om priset faller."],
+            ["Arbitrage", "Arbitrage", "Marknadsrisk", "Riskfri vinstmöjlighet genom att samtidigt köpa och sälja samma tillgång till olika priser på olika marknader."],
+            ["Market Making", "Marknadsgaranti", "Marknadsrisk", "Bankens roll att löpande ställa både köp- och säljpriser i värdepapper för att skapa likviditet."],
+            ["Carry Trade", "Carry Trade", "Marknadsrisk", "Strategi att låna i en valuta med låg ränta och investera i en valuta med hög ränta."],
+            ["Basis Trade", "Basishandel", "Marknadsrisk", "Handelsstrategi som utnyttjar små prisskillnader mellan närbesläktade instrument (t.ex. obligation och termin)."],
+            ["Delta-Neutral", "Deltaneutral", "Marknadsrisk", "Portfölj sammansatt så att den totala känsligheten för små prisrörelser i underliggande är noll."],
+            ["Gamma Scalping", "Gamma-scalping", "Marknadsrisk", "Tradingstrategi som utnyttjar en lång gammaposition genom att löpande handla för att hålla portföljen deltaneutral."],
+            ["Spot Rate", "Avistakurs", "Marknadsrisk", "Priset på en valuta eller råvara för omedelbar leverans (vanligtvis T+2)."],
+            ["Forward Rate", "Terminskurs", "Marknadsrisk", "Avtalat pris idag för leverans av en tillgång på ett framtida datum."],
+            ["Open Position", "Öppen position", "Marknadsrisk", "Position som ännu inte är stängd eller säkrad och därför utsatt för marknadsrörelser."],
+            ["Netting (Market)", "Positionnettning", "Marknadsrisk", "Kvittning av långa och korta positioner i samma riskfaktor för att beräkna nettoexponeringen."],
+            ["Fat Tail", "Tjocka svansar", "Marknadsrisk", "Statistisk fördelning där extrema marknadskrascher inträffar oftare än vad en normalfördelning förutspår."],
+            ["Correlation Breakdown", "Korrelationskollaps", "Marknadsrisk", "När tillgångar som normalt rör sig olika plötsligt faller samtidigt under en finansiell kris."],
+            ["Black Swan", "Svart svan", "Marknadsrisk", "Extremt sällsynt, oförutsägbar händelse med enorm påverkan på finansmarknaderna."],
+
+            // --- 10. OPERATIV RISK, BETALNINGAR & BANKDRIFT (50) ---
+            ["Operational Risk", "Operativ risk", "Operativ & Betalningar", "Risken för förluster till följd av olämpliga eller misslyckade interna processer, människor, system eller yttre händelser."],
+            ["SMA", "Standardized Measurement Approach", "Operativ & Betalningar", "Den nya gemensamma schablonmetoden under Basel III/IV (CRR III) för att beräkna kapitalkrav för operativ risk."],
+            ["AMA", "Advanced Measurement Approach", "Operativ & Betalningar", "Tidigare intern modellmetod för operativ risk som fasas ut och ersätts av SMA i CRR III."],
+            ["BI / BIC", "Business Indicator Component", "Operativ & Betalningar", "Huvudkomponenten i SMA som mäter bankens storlek baserat på räntenetto, provisioner och tradingintäkter."],
+            ["ILM", "Internal Loss Multiplier", "Operativ & Betalningar", "Multiplikator i SMA som justerar kapitalkravet baserat på bankens historiska operativa förluster."],
+            ["RCSA", "Risk and Control Self-Assessment", "Operativ & Betalningar", "Strukturerad process där affärsenheter själva identifierar sina operativa risker och utvärderar kontrollerna."],
+            ["KRI", "Key Risk Indicator", "Operativ & Betalningar", "Nyckeltal som löpande övervakar förändringar i bankens operativa riskprofil (t.ex. antal systemavbrott)."],
+            ["LDC", "Loss Data Collection", "Operativ & Betalningar", "Systematisk insamling och lagring av inträffade operativa förluster och incidenter."],
+            ["Near Miss", "Nästan-incident", "Operativ & Betalningar", "Händelse som kunde ha lett till en operativ förlust men som stoppades i tid tack vare kontroll eller tur."],
+            ["Cyber Risk", "Cyberrisk", "Operativ & Betalningar", "Risken för ekonomisk förlust, driftavbrott eller datastöld till följd av cyberattacker eller IT-brister."],
+            ["ICT Risk", "IKT-risk", "Operativ & Betalningar", "Risker kopplade till informations- och kommunikationsteknik, inklusive systemfel och tredjepartsberoende."],
+            ["Outsourcing", "Uppdragsavtal (Outsourcing)", "Operativ & Betalningar", "När banken anlitar extern leverantör för att utföra en process eller tjänst (t.ex. molntjänster)."],
+            ["Third-Party Risk", "Tredjepartsrisk", "Operativ & Betalningar", "Risken för störningar eller säkerhetsbrister hos bankens externa leverantörer och partners."],
+            ["BCP", "Business Continuity Plan", "Operativ & Betalningar", "Kontinuitetsplan som säkerställer att bankens kritiska funktioner kan fortsätta fungera vid en allvarlig störning."],
+            ["DR", "Disaster Recovery", "Operativ & Betalningar", "Tekniska rutiner och reservsystem för att återställa IT-miljö och data efter ett stort haveri."],
+            ["RTO", "Recovery Time Objective", "Operativ & Betalningar", "Maximal acceptabel nedtid innan ett kritiskt IT-system måste vara igång igen efter en incident."],
+            ["RPO", "Recovery Point Objective", "Operativ & Betalningar", "Maximal acceptabel mängd förlorad data (mätt i tid) vid ett systemhaveri."],
+            ["Legal Risk", "Juridisk risk", "Operativ & Betalningar", "Risken för förluster på grund av brister i avtal, tvister, stämningar eller ändrad lagstiftning."],
+            ["Conduct Risk", "Uppföranderisk", "Operativ & Betalningar", "Risken för skada mot kunder eller marknader på grund av olämpligt beteende eller felaktig rådgivning."],
+            ["Reputational Risk", "Ryktesrisk", "Operativ & Betalningar", "Risken för förlorat förtroende hos kunder, investerare eller myndigheter som skadar affären."],
+            ["Internal Fraud", "Internt bedrägeri", "Operativ & Betalningar", "Förluster orsakade av oegentligheter, stöld eller förskingring utförd av bankens egen personal."],
+        // Category-coded accent colors for high contrast in both dark and light modes
+        const CAT_STYLE = {
+            "ALM": {
+                hex: "#06b6d4",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(6,182,212,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(6,182,212,0.08), transparent 55%);",
+                badge: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border-cyan-500/40",
+                sideBorder: "border-l-4 border-l-cyan-500",
+                dot: "bg-cyan-500",
+                chipActive: "bg-cyan-600 text-white border-cyan-600 dark:bg-cyan-500 dark:text-slate-950 dark:border-cyan-400"
+            },
+            "IRRBB": {
+                hex: "#3b82f6",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(59,130,246,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(59,130,246,0.08), transparent 55%);",
+                badge: "bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-500/40",
+                sideBorder: "border-l-4 border-l-blue-500",
+                dot: "bg-blue-500",
+                chipActive: "bg-blue-600 text-white border-blue-600 dark:bg-blue-500 dark:text-slate-950 dark:border-blue-400"
+            },
+            "CSRBB": {
+                hex: "#8b5cf6",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(139,92,246,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(139,92,246,0.08), transparent 55%);",
+                badge: "bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-500/40",
+                sideBorder: "border-l-4 border-l-violet-500",
+                dot: "bg-violet-500",
+                chipActive: "bg-violet-600 text-white border-violet-600 dark:bg-violet-500 dark:text-slate-950 dark:border-violet-400"
+            },
+            "Likviditet": {
+                hex: "#10b981",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(16,185,129,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(16,185,129,0.08), transparent 55%);",
+                badge: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/40",
+                sideBorder: "border-l-4 border-l-emerald-500",
+                dot: "bg-emerald-500",
+                chipActive: "bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:text-slate-950 dark:border-emerald-400"
+            },
+            "EBA / Regelverk": {
+                hex: "#f59e0b",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(245,158,11,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(245,158,11,0.08), transparent 55%);",
+                badge: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40",
+                sideBorder: "border-l-4 border-l-amber-500",
+                dot: "bg-amber-500",
+                chipActive: "bg-amber-500 text-slate-950 border-amber-500 dark:bg-amber-400 dark:text-slate-950 dark:border-amber-300"
+            },
+            "Kapital & Risk": {
+                hex: "#f43f5e",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(244,63,94,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(244,63,94,0.08), transparent 55%);",
+                badge: "bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-500/40",
+                sideBorder: "border-l-4 border-l-rose-500",
+                dot: "bg-rose-500",
+                chipActive: "bg-rose-600 text-white border-rose-600 dark:bg-rose-500 dark:text-slate-950 dark:border-rose-400"
+            },
+            "Derivat & Modellering": {
+                hex: "#6366f1",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(99,102,241,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(99,102,241,0.08), transparent 55%);",
+                badge: "bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-500/40",
+                sideBorder: "border-l-4 border-l-indigo-500",
+                dot: "bg-indigo-500",
+                chipActive: "bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500 dark:text-slate-950 dark:border-indigo-400"
+            },
+            "Kreditrisk": {
+                hex: "#f97316",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(249,115,22,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(249,115,22,0.08), transparent 55%);",
+                badge: "bg-orange-500/15 text-orange-800 dark:text-orange-300 border-orange-500/40",
+                sideBorder: "border-l-4 border-l-orange-500",
+                dot: "bg-orange-500",
+                chipActive: "bg-orange-600 text-white border-orange-600 dark:bg-orange-500 dark:text-slate-950 dark:border-orange-400"
+            },
+            "Marknadsrisk": {
+                hex: "#d946ef",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(217,70,239,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(217,70,239,0.08), transparent 55%);",
+                badge: "bg-fuchsia-500/15 text-fuchsia-800 dark:text-fuchsia-300 border-fuchsia-500/40",
+                sideBorder: "border-l-4 border-l-fuchsia-500",
+                dot: "bg-fuchsia-500",
+                chipActive: "bg-fuchsia-600 text-white border-fuchsia-600 dark:bg-fuchsia-500 dark:text-slate-950 dark:border-fuchsia-400"
+            },
+            "Operativ & Betalningar": {
+                hex: "#84cc16",
+                glowStyle: "background: radial-gradient(circle at 20% 25%, rgba(132,204,22,0.18), transparent 60%), radial-gradient(circle at 85% 80%, rgba(132,204,22,0.08), transparent 55%);",
+                badge: "bg-lime-500/15 text-lime-800 dark:text-lime-300 border-lime-500/40",
+                sideBorder: "border-l-4 border-l-lime-500",
+                dot: "bg-lime-500",
+                chipActive: "bg-lime-500 text-slate-950 border-lime-500 dark:bg-lime-400 dark:text-slate-950 dark:border-lime-300"
+            }
+        };
+
+        const CATEGORIES = [
+            "Alla",
+            "ALM",
+            "IRRBB",
+            "CSRBB",
+            "Likviditet",
+            "EBA / Regelverk",
+            "Kapital & Risk",
+            "Derivat & Modellering",
+            "Kreditrisk",
+            "Marknadsrisk",
+            "Operativ & Betalningar",
+            "Missade"
+        ];
+
+        // ================= LOCALSTORAGE STATE =================
+        const LS_MASTERED = 'bankrisk_reels_mastered_v2';
+        const LS_MISSED = 'bankrisk_reels_missed_v2';
+        const LS_STREAK = 'bankrisk_reels_streak_v2';
+        const LS_THEME = 'bankrisk_reels_theme_v2';
+        const LS_AUTOSCROLL = 'bankrisk_reels_autoscroll_v2';
+
+        let masteredIds = loadSet(LS_MASTERED);
+        let missedIds = loadSet(LS_MISSED);
+        let streak = parseInt(localStorage.getItem(LS_STREAK) || '0', 10);
+        let autoScroll = localStorage.getItem(LS_AUTOSCROLL) === 'true';
+
+        let activeCategory = 'Alla';
+        let activeMode = 'quiz'; // 'quiz' | 'flash'
+        let feedTerms = [];
+        let activeIndex = 0;
+        let cardState = {};
+        let drawerDebounceTimer = null;
+
+        const feedEl = document.getElementById('reels-feed');
+
+        // ================= INIT =================
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            document.getElementById('autoscroll-toggle').checked = autoScroll;
+            renderCategoryChips();
+            updateRailCounters();
+            updateStreakUI();
+            buildFeed(false);
+            setupScrollObserver();
+            setupKeyboardNav();
+        });
+
+        function loadSet(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                return new Set(raw ? JSON.parse(raw) : []);
+            } catch {
+                return new Set();
+            }
+        }
+
+        function saveSet(key, set) {
+            try {
+                localStorage.setItem(key, JSON.stringify([...set]));
+            } catch {}
+        }
+
+        function initTheme() {
+            const saved = localStorage.getItem(LS_THEME);
+            if (saved === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark'); // OLED dark-mode first
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(LS_THEME, isDark ? 'dark' : 'light');
+        }
+
+        function toggleAutoScroll() {
+            autoScroll = document.getElementById('autoscroll-toggle').checked;
+            localStorage.setItem(LS_AUTOSCROLL, autoScroll ? 'true' : 'false');
+            showToast(autoScroll ? 'Auto-scroll på' : 'Auto-scroll av');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
+        }
+
+        // ================= CATEGORY CHIPS =================
+        function renderCategoryChips() {
+            const container = document.getElementById('category-chips');
+            container.innerHTML = '';
+            CATEGORIES.forEach(cat => {
+                let label = cat;
+                if (cat === 'Alla') label = `Alla (${TERMS.length})`;
+                else if (cat === 'Missade') label = `Missade (${missedIds.size})`;
+                else {
+                    const count = TERMS.filter(t => t.cat === cat).length;
+                    label = `${cat} (${count})`;
+                }
+
+                const active = activeCategory === cat;
+                const style = CAT_STYLE[cat];
+                const btn = document.createElement('button');
+                let activeCls = 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white shadow-sm';
+                if (active && style) {
+                    activeCls = style.chipActive + ' shadow-sm';
+                } else if (active && cat === 'Missade') {
+                    activeCls = 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm';
+                }
+
+                btn.className = `shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all backdrop-blur-md flex items-center gap-1.5 ${
+                    active
+                        ? activeCls
+                        : 'bg-white/75 text-slate-700 border-slate-200/80 dark:bg-slate-900/75 dark:text-slate-300 dark:border-slate-700/70 hover:bg-white dark:hover:bg-slate-800'
+                }`;
+                if (style) {
+                    const dotColor = active ? 'currentColor' : style.hex;
+                    btn.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${dotColor}"></span><span>${label}</span>`;
+                } else {
+                    btn.textContent = label;
+                }
+                btn.onclick = () => {
+                    activeCategory = cat;
+                    renderCategoryChips();
+                    buildFeed(false);
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // ================= FEED & MODES =================
+        function setMode(mode) {
+            activeMode = mode;
+            const qBtn = document.getElementById('mode-quiz-btn');
+            const fBtn = document.getElementById('mode-flash-btn');
+            if (mode === 'quiz') {
+                qBtn.className = 'px-2.5 py-1 rounded-full transition-all bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950';
+                fBtn.className = 'px-2.5 py-1 rounded-full transition-all text-slate-600 dark:text-slate-300';
+            } else {
+                fBtn.className = 'px-2.5 py-1 rounded-full transition-all bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950';
+                qBtn.className = 'px-2.5 py-1 rounded-full transition-all text-slate-600 dark:text-slate-300';
+            }
+            renderAllCards();
+        }
+
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function getOptionsForTerm(term) {
+            const opts = [term];
+            while (opts.length < 4) {
+                const cand = TERMS[Math.floor(Math.random() * TERMS.length)];
+                if (!opts.some(o => o.id === cand.id)) opts.push(cand);
+            }
+            return shuffleArray(opts);
+        }
+
+        function buildFeed(doShuffle) {
+            let pool;
+            if (activeCategory === 'Alla') pool = [...TERMS];
+            else if (activeCategory === 'Missade') pool = TERMS.filter(t => missedIds.has(t.id));
+            else pool = TERMS.filter(t => t.cat === activeCategory);
+
+            feedTerms = doShuffle ? shuffleArray(pool) : pool;
+            activeIndex = 0;
+            cardState = {};
+
+            feedTerms.forEach(t => {
+                cardState[t.id] = {
+                    revealed: false,
+                    chosenId: null,
+                    options: getOptionsForTerm(t)
+                };
+            });
+
+            renderAllCards();
+            feedEl.scrollTo({ top: 0, behavior: 'auto' });
+            updateProgressAndRail();
+        }
+
+        function shuffleFeed() {
+            buildFeed(true);
+            showToast('Flödet blandades!');
+        }
+
+        function handleJumpSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('jump-input');
+            const num = parseInt(input.value, 10);
+            if (isNaN(num) || num < 1 || num > feedTerms.length) {
+                showToast(`Ange 1 till ${feedTerms.length}`);
+                return;
+            }
+            const targetIdx = num - 1;
+            const target = feedEl.querySelector(`.reel-card[data-index="${targetIdx}"]`);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth' });
+                activeIndex = targetIdx;
+                updateProgressAndRail();
+                input.blur();
+            }
+        }
+
+        function renderAllCards() {
+            if (feedTerms.length === 0) {
+                feedEl.innerHTML = `
+                    <div class="reel-card flex flex-col items-center justify-center px-8 text-center">
+                        <div class="text-4xl mb-3">🎉</div>
+                        <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Inga missade termer!</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Du har inte flaggat några svåra termer än.</p>
+                        <button onclick="activeCategory='Alla'; renderCategoryChips(); buildFeed(false);" class="px-5 py-2.5 rounded-full bg-sky-500 text-slate-950 font-bold text-sm">
+                            Visa alla 500 termer
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            feedEl.innerHTML = feedTerms.map((term, idx) => renderCardHTML(term, idx)).join('');
+            document.getElementById('jump-input').max = feedTerms.length;
+        }
+
+        function renderCardHTML(term, idx) {
+            const st = cardState[term.id];
+            const style = CAT_STYLE[term.cat] || CAT_STYLE["ALM"];
+            const progressPct = feedTerms.length > 0 ? ((idx + 1) / feedTerms.length) * 100 : 0;
+
+            if (activeMode === 'quiz') {
+                const answered = st.chosenId !== null;
+                const optionsHTML = st.options.map(opt => {
+                    let cls = "bg-white/80 dark:bg-slate-900/80 border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-white hover:border-sky-500";
+                    if (answered || st.revealed) {
+                        if (opt.id === term.id) {
+                            cls = "bg-emerald-500/20 border-emerald-500 text-emerald-700 dark:text-emerald-200";
+                        } else if (opt.id === st.chosenId) {
+                            cls = "bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-200";
+                        } else {
+                            cls = "bg-white/40 dark:bg-slate-900/40 border-slate-200/50 dark:border-slate-800 text-slate-400 dark:text-slate-500";
+                        }
+                    }
+                    return `
+                        <button onclick="answerQuiz(${term.id}, ${opt.id})" ${answered ? 'disabled' : ''}
+                            class="w-full text-left px-4 py-3.5 rounded-2xl border backdrop-blur-md font-bold text-sm sm:text-base transition-all active:scale-[0.98] flex items-center justify-between gap-2 ${cls}">
+                            <span class="truncate">${opt.abbr}</span>
+                            ${(answered || st.revealed) && opt.id === term.id ? '<span class="text-xs font-extrabold">✓</span>' : ''}
+                            ${answered && opt.id === st.chosenId && opt.id !== term.id ? '<span class="text-xs font-extrabold">✗</span>' : ''}
+                        </button>`;
+                }).join('');
+
+                const answerRevealHTML = (answered || st.revealed) ? `
+                    <div class="animate-reveal mt-3 px-4 py-3 rounded-2xl bg-white/85 dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 backdrop-blur-md">
+                        <div class="text-xs font-extrabold text-sky-600 dark:text-sky-400 uppercase tracking-wider">${term.abbr}</div>
+                        <div class="text-sm font-semibold text-slate-900 dark:text-white">${term.full}</div>
+                    </div>` : '';
+
+                return `
+                    <section class="reel-card flex flex-col justify-between pt-28 pb-16 px-5 pr-16 sm:px-8 max-w-lg mx-auto overflow-hidden" data-index="${idx}" data-id="${term.id}">
+                        <div class="pointer-events-none absolute inset-0 -z-10" style="${style.glowStyle}"></div>
+                        <div class="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-slate-200/40 dark:bg-slate-800/60">
+                            <div class="h-full transition-all duration-300" style="width: ${progressPct}%; background-color: ${style.hex};"></div>
+                        </div>
+                        <div class="pointer-events-none absolute left-0 top-28 bottom-20 w-1 rounded-r-full opacity-80" style="background-color: ${style.hex};"></div>
+                        <div class="flex-1 flex flex-col justify-center gap-4 min-h-0">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${style.badge} flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${style.hex}"></span>
+                                    ${term.cat}
+                                </span>
+                                <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">#${term.id}</span>
+                            </div>
+                            <p class="text-xl sm:text-2xl font-bold leading-snug tracking-tight text-slate-900 dark:text-white">
+                                ${term.def}
+                            </p>
+                            ${answerRevealHTML}
+                        </div>
+                        <div class="space-y-2.5 pt-4">
+                            ${optionsHTML}
+                        </div>
+                    </section>`;
+            } else {
+                // Flashcard Mode
+                return `
+                    <section class="reel-card flex flex-col justify-between pt-28 pb-16 px-5 pr-16 sm:px-8 max-w-lg mx-auto overflow-hidden" data-index="${idx}" data-id="${term.id}">
+                        <div class="pointer-events-none absolute inset-0 -z-10" style="${style.glowStyle}"></div>
+                        <div class="pointer-events-none absolute top-0 left-0 right-0 h-1 bg-slate-200/40 dark:bg-slate-800/60">
+                            <div class="h-full transition-all duration-300" style="width: ${progressPct}%; background-color: ${style.hex};"></div>
+                        </div>
+                        <div class="pointer-events-none absolute left-0 top-28 bottom-20 w-1 rounded-r-full opacity-80" style="background-color: ${style.hex};"></div>
+                        <div onclick="flipCard(${term.id})" class="flex-1 flex flex-col justify-center gap-5 cursor-pointer min-h-0">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${style.badge} flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${style.hex}"></span>
+                                    ${term.cat}
+                                </span>
+                                <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">#${term.id} · Flashcard</span>
+                            </div>
+
+                            ${!st.revealed ? `
+                                <p class="text-2xl sm:text-3xl font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white">
+                                    ${term.def}
+                                </p>
+                                <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-200/80 dark:bg-slate-800/80">Tryck för att visa svar</span>
+                                </div>
+                            ` : `
+                                <div class="animate-reveal space-y-3 bg-white/85 dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 backdrop-blur-md rounded-3xl p-6 shadow-xl">
+                                    <div class="text-3xl sm:text-4xl font-extrabold text-sky-600 dark:text-sky-400 tracking-tight">${term.abbr}</div>
+                                    <div class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">${term.full}</div>
+                                    <div class="pt-3 border-t border-slate-200 dark:border-slate-700 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                        ${term.def}
+                                    </div>
+                                </div>
+                            `}
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 pt-4">
+                            <button onclick="markFlash(${term.id}, false)" class="py-3.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-700 dark:text-rose-300 font-bold text-sm transition-all active:scale-95">
+                                Behöver öva
+                            </button>
+                            <button onclick="markFlash(${term.id}, true)" class="py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition-all active:scale-95 shadow-lg">
+                                Kunde!
+                            </button>
+                        </div>
+                    </section>`;
+            }
+        }
+
+        function rerenderCard(termId) {
+            const idx = feedTerms.findIndex(t => t.id === termId);
+            if (idx === -1) return;
+            const el = feedEl.querySelector(`.reel-card[data-id="${termId}"]`);
+            if (!el) return;
+            const temp = document.createElement('div');
+            temp.innerHTML = renderCardHTML(feedTerms[idx], idx).trim();
+            el.replaceWith(temp.firstChild);
+        }
+
+        // ================= INTERACTIONS =================
+        function answerQuiz(termId, chosenId) {
+            const st = cardState[termId];
+            if (!st || st.chosenId !== null) return;
+            st.chosenId = chosenId;
+            st.revealed = true;
+
+            const isCorrect = termId === chosenId;
+            if (isCorrect) {
+                streak++;
+                missedIds.delete(termId);
+                saveSet(LS_MISSED, missedIds);
+            } else {
+                streak = 0;
+                missedIds.add(termId);
+                saveSet(LS_MISSED, missedIds);
+            }
+            localStorage.setItem(LS_STREAK, String(streak));
+            updateStreakUI();
+            updateRailCounters();
+            renderCategoryChips();
+            rerenderCard(termId);
+
+            if (autoScroll) {
+                setTimeout(() => jumpCard(1), 900);
+            }
+        }
+
+        function flipCard(termId) {
+            const st = cardState[termId];
+            if (!st) return;
+            st.revealed = !st.revealed;
+            rerenderCard(termId);
+        }
+
+        function markFlash(termId, knewIt) {
+            if (knewIt) {
+                masteredIds.add(termId);
+                missedIds.delete(termId);
+                streak++;
+                showToast('Sparad som kan! ✓');
+            } else {
+                missedIds.add(termId);
+                streak = 0;
+                showToast('Tillagd i Missade');
+            }
+            saveSet(LS_MASTERED, masteredIds);
+            saveSet(LS_MISSED, missedIds);
+            localStorage.setItem(LS_STREAK, String(streak));
+            updateStreakUI();
+            updateRailCounters();
+            renderCategoryChips();
+            jumpCard(1);
+        }
+
+        function revealCurrentCard() {
+            const term = feedTerms[activeIndex];
+            if (!term) return;
+            cardState[term.id].revealed = !cardState[term.id].revealed;
+            rerenderCard(term.id);
+        }
+
+        function copyCurrentTerm() {
+            const term = feedTerms[activeIndex];
+            if (!term) return;
+            const text = `${term.abbr} (${term.full}) [${term.cat}]: ${term.def}`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Term kopierad!');
+            } catch {
+                showToast('Kunde inte kopiera');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function toggleMasteredCurrent() {
+            const term = feedTerms[activeIndex];
+            if (!term) return;
+            if (masteredIds.has(term.id)) {
+                masteredIds.delete(term.id);
+                showToast('Borttagen från sparade');
+            } else {
+                masteredIds.add(term.id);
+                showToast('Sparad! ♥');
+            }
+            saveSet(LS_MASTERED, masteredIds);
+            updateRailCounters();
+            updateProgressAndRail();
+            animateBtn('rail-heart-btn');
+        }
+
+        function toggleMissedCurrent() {
+            const term = feedTerms[activeIndex];
+            if (!term) return;
+            if (missedIds.has(term.id)) {
+                missedIds.delete(term.id);
+                showToast('Borttagen från Svåra/Missade');
+            } else {
+                missedIds.add(term.id);
+                showToast('Flaggad som svår');
+            }
+            saveSet(LS_MISSED, missedIds);
+            updateRailCounters();
+            updateProgressAndRail();
+            renderCategoryChips();
+            animateBtn('rail-flag-btn');
+        }
+
+        function animateBtn(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('animate-pop');
+            void el.offsetWidth;
+            el.classList.add('animate-pop');
+        }
+
+        function updateStreakUI() {
+            document.getElementById('streak-count').textContent = streak;
+        }
+
+        function updateRailCounters() {
+            document.getElementById('rail-heart-count').textContent = masteredIds.size;
+            document.getElementById('rail-flag-count').textContent = missedIds.size;
+        }
+
+        function updateProgressAndRail() {
+            const total = feedTerms.length;
+            document.getElementById('progress-pill').textContent = total > 0 ? `${activeIndex + 1} / ${total}` : '0 / 0';
+
+            const term = feedTerms[activeIndex];
+            const style = term ? (CAT_STYLE[term.cat] || CAT_STYLE["ALM"]) : CAT_STYLE["ALM"];
+            const progDot = document.getElementById('progress-dot');
+            const bottomDot = document.getElementById('bottom-cat-dot');
+            const bottomBar = document.getElementById('bottom-nav-bar');
+            if (progDot) progDot.style.backgroundColor = style.hex;
+            if (bottomDot) bottomDot.style.backgroundColor = style.hex;
+            if (bottomBar) bottomBar.style.borderColor = `${style.hex}66`;
+
+            const heartIcon = document.getElementById('rail-heart-icon');
+            const flagIcon = document.getElementById('rail-flag-icon');
+
+            if (term && masteredIds.has(term.id)) {
+                heartIcon.setAttribute('fill', '#f43f5e');
+                heartIcon.classList.add('text-rose-500');
+                heartIcon.classList.remove('text-slate-600', 'dark:text-slate-200');
+            } else {
+                heartIcon.setAttribute('fill', 'none');
+                heartIcon.classList.remove('text-rose-500');
+                heartIcon.classList.add('text-slate-600', 'dark:text-slate-200');
+            }
+
+            if (term && missedIds.has(term.id)) {
+                flagIcon.setAttribute('fill', '#f59e0b');
+                flagIcon.classList.add('text-amber-500');
+                flagIcon.classList.remove('text-slate-600', 'dark:text-slate-200');
+            } else {
+                flagIcon.setAttribute('fill', 'none');
+                flagIcon.classList.remove('text-amber-500');
+                flagIcon.classList.add('text-slate-600', 'dark:text-slate-200');
+            }
+        }
+
+        // ================= SCROLL OBSERVER & KEYBOARD =================
+        function setupScrollObserver() {
+            let ticking = false;
+            feedEl.addEventListener('scroll', () => {
+                if (!ticking) {
+                    window.requestAnimationFrame(() => {
+                        const cardHeight = feedEl.clientHeight;
+                        if (cardHeight > 0) {
+                            const newIndex = Math.round(feedEl.scrollTop / cardHeight);
+                            if (newIndex !== activeIndex && newIndex >= 0 && newIndex < feedTerms.length) {
+                                activeIndex = newIndex;
+                                updateProgressAndRail();
+                            }
+                        }
+                        ticking = false;
+                    });
+                    ticking = true;
+                }
+            }, { passive: true });
+        }
+
+        function jumpCard(delta) {
+            const nextIdx = Math.max(0, Math.min(feedTerms.length - 1, activeIndex + delta));
+            const target = feedEl.querySelector(`.reel-card[data-index="${nextIdx}"]`);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function setupKeyboardNav() {
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                    if (e.key === 'Escape') closeDrawer();
+                    return;
+                }
+                if (!document.getElementById('drawer').classList.contains('hidden')) {
+                    if (e.key === 'Escape') closeDrawer();
+                    return;
+                }
+                if (e.key === 'ArrowDown' || e.key === 'j') {
+                    e.preventDefault();
+                    jumpCard(1);
+                } else if (e.key === 'ArrowUp' || e.key === 'k') {
+                    e.preventDefault();
+                    jumpCard(-1);
+                } else if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    revealCurrentCard();
+                }
+            });
+        }
+
+        // ================= CHEAT SHEET DRAWER (DEBOUNCED FOR 500 ITEMS) =================
+        function openDrawer() {
+            const drawer = document.getElementById('drawer');
+            const backdrop = document.getElementById('drawer-backdrop');
+            const panel = document.getElementById('drawer-panel');
+            drawer.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                panel.classList.remove('translate-y-full');
+            });
+            renderDrawerList();
+        }
+
+        function closeDrawer() {
+            const drawer = document.getElementById('drawer');
+            const backdrop = document.getElementById('drawer-backdrop');
+            const panel = document.getElementById('drawer-panel');
+            backdrop.classList.add('opacity-0');
+            panel.classList.add('translate-y-full');
+            setTimeout(() => drawer.classList.add('hidden'), 300);
+        }
+
+        function debouncedRenderDrawer() {
+            clearTimeout(drawerDebounceTimer);
+            drawerDebounceTimer = setTimeout(renderDrawerList, 120);
+        }
+
+        function renderDrawerList() {
+            const q = (document.getElementById('drawer-search').value || '').trim().toLowerCase();
+            const list = document.getElementById('drawer-list');
+            const filtered = TERMS.filter(t =>
+                !q ||
+                t.abbr.toLowerCase().includes(q) ||
+                t.full.toLowerCase().includes(q) ||
+                t.cat.toLowerCase().includes(q) ||
+                t.def.toLowerCase().includes(q)
+            );
+            document.getElementById('drawer-count').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">Inga termer matchade sökningen.</div>`;
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            filtered.forEach(t => {
+                const style = CAT_STYLE[t.cat] || CAT_STYLE["ALM"];
+                const isMissed = missedIds.has(t.id);
+                const isMastered = masteredIds.has(t.id);
+                const div = document.createElement('div');
+                div.className = `p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 ${style.sideBorder} space-y-1.5`;
+                div.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-sm font-extrabold text-slate-900 dark:text-white">${t.abbr}</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">${t.full}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            ${isMastered ? '<span class="text-[10px] text-rose-500">♥</span>' : ''}
+                            ${isMissed ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300">Svår</span>' : ''}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${style.badge}">${t.cat}</span>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${t.def}</p>
+                `;
+                frag.appendChild(div);
+            });
+            list.innerHTML = '';
+            list.appendChild(frag);
+        }
+    </script>
+</body>
+</html>
+```
